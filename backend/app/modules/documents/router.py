@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import Select, String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -27,6 +27,7 @@ from app.models import (
     ServiceRequest,
     User,
 )
+from app.modules.analytics import DOCUMENT_FACT
 from app.modules.documents import service
 from app.modules.documents.evaluate import evaluate
 from app.modules.documents.extract import MockDocumentExtractor
@@ -48,12 +49,26 @@ from app.modules.documents.schemas import (
     UserRef,
     VersionOut,
 )
-from app.modules.requests.rules import can_view
+from app.modules.reporting import ReportingFilters, ReportScope, WeeklyCount, weekly_counts
+from app.modules.requests.rules import can_view, visible
 
 router = APIRouter(prefix="/api", tags=["documents"])
 
 Writer = Annotated[User, Depends(require_roles(Role.ADMIN, Role.MANAGER, Role.AGENT))]
 Manager = Annotated[User, Depends(require_roles(Role.ADMIN, Role.MANAGER))]
+
+
+def _document_scope[S: Select[Any]](stmt: S, user: User, scope: ReportingFilters) -> S:
+    stmt = stmt.where(Document.organization_id == user.organization_id)
+    stmt = scope.by_date(stmt, Document.created_at)
+    if scope.team_id or scope.category_id:
+        linked_requests = visible(select(ServiceRequest.id), user)
+        if scope.team_id:
+            linked_requests = linked_requests.where(ServiceRequest.team_id == scope.team_id)
+        if scope.category_id:
+            linked_requests = linked_requests.where(ServiceRequest.category_id == scope.category_id)
+        stmt = stmt.where(Document.request_id.in_(linked_requests))
+    return stmt
 
 
 def get_document(db: Session, user: User, doc_id: uuid.UUID) -> Document:
@@ -183,6 +198,7 @@ def _latest_data(db: Session, doc_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[
 def list_documents(
     user: CurrentUser,
     db: DbSession,
+    scope: ReportScope,
     status_: Annotated[DocStatus | None, Query(alias="status")] = None,
     doc_type: DocType | None = None,
     blocking_only: bool = False,
@@ -190,15 +206,14 @@ def list_documents(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
 ) -> DocumentPage:
-    stmt = select(Document).where(Document.organization_id == user.organization_id)
+    stmt = _document_scope(select(Document), user, scope)
     if status_:
         stmt = stmt.where(Document.status == status_)
     if doc_type:
         stmt = stmt.where(Document.doc_type == doc_type)
     if blocking_only:
         stmt = stmt.where(
-            Document.status == DocStatus.TO_REVIEW,
-            Document.id.in_(select(Anomaly.document_id).where(Anomaly.severity == "BLOCKING")),
+            Document.id.in_(select(DOCUMENT_FACT.c.document_id).where(DOCUMENT_FACT.c.has_blocking))
         )
     if q:
         pattern = f"%{q.strip()}%"
@@ -230,23 +245,27 @@ def list_documents(
 
 
 @router.get("/documents/stats", response_model=DocumentStats)
-def document_stats(user: CurrentUser, db: DbSession) -> DocumentStats:
-    org = Document.organization_id == user.organization_id
-    counts = select(Document.status, func.count()).where(org).group_by(Document.status)
-    by_status: dict[DocStatus, int] = {s: n for s, n in db.execute(counts)}
-    with_blocking = db.scalar(
-        select(func.count()).where(
-            org,
-            Document.status == DocStatus.TO_REVIEW,
-            Document.id.in_(select(Anomaly.document_id).where(Anomaly.severity == "BLOCKING")),
-        )
-    )
+def document_stats(user: CurrentUser, db: DbSession, scope: ReportScope) -> DocumentStats:
+    documents = _document_scope(select(Document.id), user, scope).subquery()
+    counts = select(
+        func.count().filter(DOCUMENT_FACT.c.status == DocStatus.TO_REVIEW),
+        func.count().filter(DOCUMENT_FACT.c.has_blocking),
+        func.count().filter(DOCUMENT_FACT.c.status == DocStatus.VALIDATED),
+        func.count().filter(DOCUMENT_FACT.c.status == DocStatus.REJECTED),
+    ).join(documents, documents.c.id == DOCUMENT_FACT.c.document_id)
+    to_review, with_blocking, validated, rejected = db.execute(counts).one()
     return DocumentStats(
-        to_review=by_status.get(DocStatus.TO_REVIEW, 0),
-        with_blocking=with_blocking or 0,
-        validated=by_status.get(DocStatus.VALIDATED, 0),
-        rejected=by_status.get(DocStatus.REJECTED, 0),
+        to_review=to_review,
+        with_blocking=with_blocking,
+        validated=validated,
+        rejected=rejected,
     )
+
+
+@router.get("/documents/activity", response_model=list[WeeklyCount])
+def document_activity(user: CurrentUser, db: DbSession, scope: ReportScope) -> list[WeeklyCount]:
+    scoped = _document_scope(select(Document.id), user, scope)
+    return weekly_counts(db, scoped, Document.created_at, scope)
 
 
 @router.post("/documents", response_model=DocumentDetail, status_code=status.HTTP_201_CREATED)

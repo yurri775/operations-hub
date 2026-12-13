@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, Info, ShieldAlert } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { useSession } from "@/components/layout/session";
+import { Distribution } from "@/components/reporting/distribution";
+import { PercentageBars } from "@/components/reporting/percentage-bars";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorMessage, Spinner } from "@/components/ui/feedback";
 import { api } from "@/lib/api";
@@ -54,11 +56,11 @@ export default function QualityPage() {
               title="Jeu de test étiqueté"
               description={`${q.offline.size} demandes synthétiques jamais utilisées pour régler les règles · ${q.offline.provider}`}
             />
-            <div className="grid gap-4 px-5 py-4 sm:grid-cols-4">
-              {q.offline.fields.map((f) => (
-                <Score key={f.field} label={FIELD_NAMES[f.field]} value={f.accuracy} detail={`${f.correct} / ${f.total}`} />
-              ))}
-              <Score label="Les trois justes" value={q.offline.all_three_correct} detail="demande entièrement bien triée" />
+            <div className="px-5 py-4">
+              <PercentageBars title="Exactitude du tri par champ" rows={[
+                ...q.offline.fields.map((f) => ({ label: FIELD_NAMES[f.field], value: f.accuracy, detail: `${f.correct} / ${f.total}` })),
+                { label: "Les trois champs justes", value: q.offline.all_three_correct },
+              ]} />
             </div>
             <p className="flex items-start gap-2 border-t border-line px-5 py-3 text-muted">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -103,10 +105,12 @@ export default function QualityPage() {
               title="Décisions des équipes"
               description={`${q.live.decided} propositions traitées dans cette organisation (données de démonstration simulées)`}
             />
-            <div className="grid gap-4 px-5 py-4 sm:grid-cols-3">
-              <Count label="Acceptées telles quelles" value={q.live.accepted} total={q.live.decided} />
-              <Count label="Corrigées" value={q.live.modified} total={q.live.decided} />
-              <Count label="Rejetées" value={q.live.rejected} total={q.live.decided} />
+            <div className="max-w-lg px-5 py-4">
+              <Distribution title="Décisions sur les propositions de tri" unit="décisions" rows={[
+                { label: "Acceptées telles quelles", value: q.live.accepted, color: "#067647" },
+                { label: "Corrigées", value: q.live.modified, color: "#b54708" },
+                { label: "Rejetées", value: q.live.rejected, color: "#b42318" },
+              ]} />
             </div>
             <div className="grid gap-4 border-t border-line px-5 py-4 sm:grid-cols-3">
               {(Object.keys(KEPT_NAMES) as (keyof typeof KEPT_NAMES)[]).map((k) => (
@@ -128,16 +132,6 @@ function Score({ label, value, detail }: { label: string; value: number; detail:
         {formatPercent(value)}
       </p>
       <p className="text-xs text-muted">{detail}</p>
-    </div>
-  );
-}
-
-function Count({ label, value, total }: { label: string; value: number; total: number }) {
-  return (
-    <div>
-      <p className="text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="text-xs text-muted">{total ? formatPercent(value / total) : "—"}</p>
     </div>
   );
 }

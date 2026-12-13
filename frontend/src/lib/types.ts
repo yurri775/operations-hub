@@ -182,6 +182,25 @@ export interface RequestDetail extends RequestRow {
   events: RequestEvent[];
   suggestion: Suggestion | null;
   documents: LinkedDocument[];
+  sap_flow: SapRequestFlow;
+}
+
+export interface SapSalesOrder {
+  order_number: string;
+  ordered_on: string;
+  promised_on: string;
+  delivery_number: string | null;
+  shipped_on: string | null;
+  delivered_on: string | null;
+  invoice_number: string | null;
+  invoiced_on: string | null;
+  billing_disputed: boolean;
+  delivery_overdue: boolean;
+}
+
+export interface SapRequestFlow {
+  order: SapSalesOrder | null;
+  available_order_numbers: string[];
 }
 
 export interface RequestStats {
@@ -193,6 +212,13 @@ export interface RequestStats {
   by_status: Record<Status, number>;
   by_team: { team: Team; open: number; overdue: number; unassigned: number }[];
   ai_decisions: Record<Decision, number>;
+  sap: { orders: number; deliveries_overdue: number; disputed_invoices: number };
+}
+
+export interface WeeklyCount {
+  start: string;
+  end: string;
+  count: number;
 }
 
 export interface FieldScore {
@@ -280,6 +306,13 @@ export interface DocumentStats {
   with_blocking: number;
   validated: number;
   rejected: number;
+}
+
+export interface KnowledgeStats {
+  total: number;
+  answered: number;
+  abstained: number;
+  average_duration_ms: number | null;
 }
 
 export interface LinkedDocument {

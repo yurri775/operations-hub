@@ -61,7 +61,9 @@ def test_seed_builds_a_consistent_demo(db, monkeypatch):
 
     monkeypatch.setattr(get_settings(), "demo_password", "Demo-password-2026")
     assert seed.main() == 0
-    assert db.scalar(select(func.count()).select_from(ServiceRequest)) == 60
+    requests = select(func.count()).select_from(ServiceRequest)
+    assert db.scalar(requests) == 63
+    assert db.scalar(requests.where(ServiceRequest.sap_order_id.is_not(None))) == 3
     statuses = dict(
         db.execute(select(ServiceRequest.status, func.count()).group_by(ServiceRequest.status)).all()
     )
@@ -88,4 +90,5 @@ def test_seed_builds_a_consistent_demo(db, monkeypatch):
         first = db.scalar(select(func.min(RequestEvent.created_at)).where(RequestEvent.request_id == req.id))
         assert first == req.created_at
     assert seed.main() == 0  # idempotent
-    assert db.scalar(select(func.count()).select_from(ServiceRequest)) == 60
+    assert db.scalar(requests) == 63
+    assert db.scalar(requests.where(ServiceRequest.sap_order_id.is_not(None))) == 3

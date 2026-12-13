@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "OperationsHub"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2f136824-6ccf-45fa-94d9-92a132bfa48f"
+  }
+}

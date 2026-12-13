@@ -54,9 +54,18 @@ erDiagram
 | `ai_suggestions` | Toute proposition IA | `target_type`, `target_id`, `kind`, `proposal` (JSONB), `explanation`, `confidence`, `provider`, `decision` (`PENDING`, `ACCEPTED`, `MODIFIED`, `REJECTED`), `final_value` |
 | `audit_log` | Actions sensibles | `action`, `entity`, `entity_id`, `actor_id`, `details` |
 
-## Schéma `analytics` (Module 4 et Power BI)
+## Assistant · modèle livré par la migration `0004`
 
-Vues SQL construites sur les tables ci-dessus, sans copie de données :
-`analytics.dim_date`, `dim_team`, `dim_category`, `fact_request` (une ligne par demande, durées et respect des SLA), `fact_document`, `fact_question`, `fact_ai_decision`.
+La table `knowledge_documents` rattache chaque procédure à `organization_id` et conserve le titre, le texte `pages` dans l’ordre du PDF, la `visibility` (`ORGANIZATION` ou `MANAGEMENT`) et le compte à l’origine de l’import (`uploaded_by_id`). Le code `demo_code`, unique par organisation, permet de relancer le chargement du corpus de démonstration. La migration se retire avec `alembic downgrade 0003`.
+
+Les tables de conversation et d’avis figurent dans le modèle cible.
+
+La migration `0006` ajoute `knowledge_searches` pour le pilotage. Chaque ligne conserve l’organisation, la date UTC, la présence d’une source et la durée de recherche. Une question lancée depuis une demande conserve l’équipe et la catégorie observées à cet instant. Les mesures ne contiennent ni le texte de la question ni l’identité de l’auteur.
+
+## Schéma `analytics` · cockpit et Power BI
+
+La migration `0007` définit `fact_request` (statut, ouverture, délai SLA, rattachement SAP SD), `fact_document` (statut et anomalie bloquante) et `fact_search` (résultat et durée des recherches). Une ligne représente respectivement une demande, un document ou une recherche. Les colonnes de temps d’origine restent dans les vues et l’API conserve les filtres et droits de session.
+
+`analytics.demo_activity` regroupe ces trois sources et les projette pour les organisations de démonstration. La date UTC, l’équipe et la catégorie servent de filtres communs dans Power BI. Une clé de commande fictive permet de dédupliquer les commandes SAP liées à plusieurs demandes. Les dates, statuts et mesures sont réévalués lors de l’actualisation de l’import. [Projet Power BI](../../analytics/power-bi/README.md).
 
 Le dictionnaire de données complet (types, contraintes, règles) sera produit en phase 1 à partir des migrations.

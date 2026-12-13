@@ -11,7 +11,9 @@ from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.documents.router import router as documents_router
 from app.modules.documents.router import warm_quality_reports
+from app.modules.knowledge.router import router as knowledge_router
 from app.modules.requests.router import router as requests_router
+from app.modules.sap_sandbox import router as sap_sandbox_router
 from app.schemas import HealthOut
 
 
@@ -36,6 +38,8 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(requests_router)
 app.include_router(documents_router)
+app.include_router(knowledge_router)
+app.include_router(sap_sandbox_router)
 
 
 @app.get("/api/health", response_model=HealthOut, tags=["system"])

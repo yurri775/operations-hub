@@ -13,10 +13,11 @@ import { EmptyState, ErrorMessage, Spinner } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS, formatDateTime } from "@/lib/labels";
+import { REPORT_SCOPE_KEYS, reportScope, reportHref } from "@/lib/reporting";
 import type { ReferenceData, RequestPage, RequestStats } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const FILTER_KEYS = ["q", "status", "priority", "category_id", "team_id", "assignee", "overdue", "open_only", "page"] as const;
+const FILTER_KEYS = ["q", "status", "priority", ...REPORT_SCOPE_KEYS, "assignee", "overdue", "open_only", "page"] as const;
 
 export default function RequestsPage() {
   return (
@@ -30,7 +31,7 @@ function RequestsView() {
   const me = useSession();
   const router = useRouter();
   const params = useSearchParams();
-  const [data, setData] = useState<RequestPage | null>(null);
+  const [result, setResult] = useState<{ query: string; data: RequestPage } | null>(null);
   const [stats, setStats] = useState<RequestStats | null>(null);
   const [ref, setRef] = useState<ReferenceData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +45,10 @@ function RequestsView() {
     }
     return q;
   }, [params]);
+  const queryString = query.toString();
+  const searchTerm = search.trim();
+  const searchPending = searchTerm !== (query.get("q") ?? "");
+  const data = !searchPending && result?.query === queryString ? result.data : null;
 
   const setFilter = useCallback(
     (key: string, value: string | null) => {
@@ -56,25 +61,35 @@ function RequestsView() {
     [query, router],
   );
 
+  const scopeQuery = reportScope(query).toString();
+
   useEffect(() => {
     api<ReferenceData>("/api/reference").then(setRef).catch((e: Error) => setError(e.message));
-    api<RequestStats>("/api/requests/stats").then(setStats).catch((e: Error) => setError(e.message));
   }, []);
 
   useEffect(() => {
-    setData(null);
-    api<RequestPage>(`/api/requests?${query}`)
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
-  }, [query]);
+    const controller = new AbortController();
+    setStats(null);
+    api<RequestStats>(`/api/requests/stats?${scopeQuery}`, { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setStats(result); })
+      .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [scopeQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<RequestPage>(`/api/requests?${queryString}`, { signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setResult({ query: queryString, data }); })
+      .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [queryString]);
 
   // Recherche : on attend la fin de la frappe.
   useEffect(() => {
-    const current = params.get("q") ?? "";
-    if (search === current) return;
-    const t = setTimeout(() => setFilter("q", search.trim() || null), 300);
+    if (!searchPending) return;
+    const t = setTimeout(() => setFilter("q", searchTerm || null), 300);
     return () => clearTimeout(t);
-  }, [search, params, setFilter]);
+  }, [searchPending, searchTerm, setFilter]);
 
   const active = (k: string, v: string) => query.get(k) === v;
   const hasFilters = FILTER_KEYS.some((k) => k !== "page" && query.get(k));
@@ -104,6 +119,13 @@ function RequestsView() {
       </PageHeader>
 
       {error && <ErrorMessage message={error} />}
+
+      {(query.has("date_from") || query.has("date_to")) && (
+        <p className="mb-3 text-sm text-muted">
+          Période de création (UTC) · {query.get("date_from") ?? "Début libre"} → {query.get("date_to") ?? "Fin libre"} ·{" "}
+          <Link className="text-navy-700 hover:underline" href={reportHref("/analytics", reportScope(query))}>Modifier dans Pilotage</Link>
+        </p>
+      )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiTile label="Ouvertes" value={stats?.open} onClick={() => setFilter("open_only", active("open_only", "true") ? null : "true")} selected={active("open_only", "true")} />

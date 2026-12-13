@@ -1,6 +1,7 @@
 from app.models.base import Base
 from app.models.core import AuditLog, Organization, Role, Team, User, user_teams
 from app.models.documents import Anomaly, DocStatus, DocType, Document, Extraction, ExtractionSource
+from app.models.knowledge import KnowledgeDocument, KnowledgeSearch, KnowledgeVisibility
 from app.models.requests import (
     Account,
     AccountTier,
@@ -17,6 +18,7 @@ from app.models.requests import (
     SlaPolicy,
     Status,
 )
+from app.models.sap import SapSalesOrder
 
 __all__ = [
     "Account",
@@ -36,10 +38,14 @@ __all__ = [
     "Document",
     "Extraction",
     "ExtractionSource",
+    "KnowledgeDocument",
+    "KnowledgeSearch",
+    "KnowledgeVisibility",
     "Organization",
     "Priority",
     "RequestEvent",
     "Role",
+    "SapSalesOrder",
     "ServiceRequest",
     "SlaPolicy",
     "Status",

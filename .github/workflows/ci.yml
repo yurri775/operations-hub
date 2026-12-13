@@ -38,9 +38,24 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+psycopg://boh:boh@127.0.0.1:5434/boh_e2e
+      DEMO_PASSWORD: Demo-hub-e2e-2026
+      AI_PROVIDER: mock
     defaults:
       run:
         working-directory: frontend
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: boh
+          POSTGRES_PASSWORD: boh
+          POSTGRES_DB: boh_e2e
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U boh -d boh_e2e"
+          --health-interval 3s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,3 +67,25 @@ jobs:
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Préparer les données de recette
+        working-directory: backend
+        run: |
+          pip install .
+          alembic upgrade head
+          python -m app.seed
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Recette navigateur
+        run: npm run test:e2e
+        env:
+          E2E_START_SERVERS: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: frontend/test-results/
+          if-no-files-found: ignore

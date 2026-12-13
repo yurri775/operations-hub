@@ -2,13 +2,12 @@
 
 import hashlib
 import uuid
-from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.ai import get_triage_provider
@@ -34,8 +33,18 @@ from app.models import (
     Team,
     User,
 )
+from app.modules import sap_sales
+from app.modules.analytics import REQUEST_FACT
+from app.modules.reporting import ReportingFilters, ReportScope, WeeklyCount, weekly_counts
 from app.modules.requests import service
-from app.modules.requests.rules import OPEN_STATUSES, allowed_transitions, can_edit, can_view, sla_state
+from app.modules.requests.rules import (
+    OPEN_STATUSES,
+    allowed_transitions,
+    can_edit,
+    can_view,
+    sla_state,
+    visible,
+)
 from app.modules.requests.schemas import (
     AttachmentOut,
     CommentIn,
@@ -69,42 +78,24 @@ PDF_MAGIC = b"%PDF-"
 # --- Accès ------------------------------------------------------------------------------------
 
 
-def visible[S: Select[Any]](stmt: S, user: User) -> S:
-    """Filtre SQL équivalent à rules.can_view (RG-11).
-
-    Générique sur le type de requête : SQLAlchemy 2.0 et 2.1 ne paramètrent pas `Select` de la même façon.
-    """
-    stmt = stmt.where(ServiceRequest.organization_id == user.organization_id)
-    if user.role == Role.AGENT:
-        stmt = stmt.where(
-            or_(
-                ServiceRequest.team_id.is_(None),
-                ServiceRequest.team_id.in_([t.id for t in user.teams]),
-                ServiceRequest.assignee_id == user.id,
-                ServiceRequest.created_by_id == user.id,
-            )
-        )
+def _request_scope[S: Select[Any]](stmt: S, user: User, scope: ReportingFilters) -> S:
+    stmt = scope.by_date(visible(stmt, user), ServiceRequest.created_at)
+    if scope.category_id:
+        stmt = stmt.where(ServiceRequest.category_id == scope.category_id)
+    if scope.team_id:
+        stmt = stmt.where(ServiceRequest.team_id == scope.team_id)
     return stmt
 
 
-def get_request(db: Session, user: User, request_id: uuid.UUID, write: bool = False) -> ServiceRequest:
-    req = db.get(ServiceRequest, request_id)
+def get_request(
+    db: Session, user: User, request_id: uuid.UUID, write: bool = False, lock: bool = False
+) -> ServiceRequest:
+    req = db.get(ServiceRequest, request_id, with_for_update=lock)
     if req is None or not can_view(user, req):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Demande introuvable.")
     if write and not can_edit(user, req):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Vous ne pouvez pas modifier cette demande.")
     return req
-
-
-def _overdue_clause() -> ColumnElement[bool]:
-    now = service.now()
-    return and_(
-        ServiceRequest.status.in_(OPEN_STATUSES),
-        or_(
-            ServiceRequest.due_resolution_at < now,
-            and_(ServiceRequest.first_response_at.is_(None), ServiceRequest.due_response_at < now),
-        ),
-    )
 
 
 # --- Sérialisation ----------------------------------------------------------------------------
@@ -155,6 +146,7 @@ def to_detail(db: Session, req: ServiceRequest, user: User) -> RequestDetail:
         attachments=list(attachments),
         events=list(events),
         suggestion=service.latest_suggestion(db, req.id),
+        sap_flow=sap_sales.request_flow(db, req, editable),
         documents=[
             LinkedDocument.model_validate(d)
             for d in db.scalars(
@@ -237,10 +229,9 @@ def update_sla(priority: Priority, body: SlaUpdate, admin: Admin, db: DbSession)
 def list_requests(
     user: CurrentUser,
     db: DbSession,
+    scope: ReportScope,
     status_: Annotated[list[Status] | None, Query(alias="status")] = None,
     priority: Annotated[list[Priority] | None, Query()] = None,
-    category_id: uuid.UUID | None = None,
-    team_id: uuid.UUID | None = None,
     assignee: str | None = Query(default=None, description="me, none ou un identifiant"),
     overdue: bool = False,
     open_only: bool = False,
@@ -248,17 +239,13 @@ def list_requests(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
 ) -> RequestPage:
-    stmt = visible(select(ServiceRequest), user)
+    stmt = _request_scope(select(ServiceRequest), user, scope)
     if status_:
         stmt = stmt.where(ServiceRequest.status.in_(status_))
     if open_only:
         stmt = stmt.where(ServiceRequest.status.in_(OPEN_STATUSES))
     if priority:
         stmt = stmt.where(ServiceRequest.priority.in_(priority))
-    if category_id:
-        stmt = stmt.where(ServiceRequest.category_id == category_id)
-    if team_id:
-        stmt = stmt.where(ServiceRequest.team_id == team_id)
     if assignee == "me":
         stmt = stmt.where(ServiceRequest.assignee_id == user.id)
     elif assignee == "none":
@@ -271,7 +258,9 @@ def list_requests(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Filtre d'affectation invalide."
             ) from None
     if overdue:
-        stmt = stmt.where(_overdue_clause())
+        stmt = stmt.where(
+            ServiceRequest.id.in_(select(REQUEST_FACT.c.request_id).where(REQUEST_FACT.c.is_overdue))
+        )
     if q:
         pattern = f"%{q.strip()}%"
         stmt = stmt.join(Account).where(
@@ -307,60 +296,58 @@ def create_request(body: RequestCreate, user: Writer, db: DbSession) -> RequestD
 
 
 @router.get("/requests/stats", response_model=RequestStats)
-def stats(user: CurrentUser, db: DbSession) -> RequestStats:
-    base = visible(select(ServiceRequest), user).subquery()
+def stats(user: CurrentUser, db: DbSession, scope: ReportScope) -> RequestStats:
+    requests = _request_scope(select(ServiceRequest), user, scope)
+    base = requests.with_only_columns(ServiceRequest.id, ServiceRequest.team_id).subquery()
+    facts = select(REQUEST_FACT).join(base, base.c.id == REQUEST_FACT.c.request_id).subquery()
     by_status = {s.value: 0 for s in Status}
-    for st, n in db.execute(select(base.c.status, func.count()).group_by(base.c.status)):
-        by_status[str(st)] = n
-    open_count = sum(by_status[s.value] for s in OPEN_STATUSES)
-    overdue = (
-        db.scalar(
-            select(func.count()).select_from(
-                visible(select(ServiceRequest), user).where(_overdue_clause()).subquery()
-            )
-        )
-        or 0
-    )
-    week_ago = service.now() - timedelta(days=7)
-    resolved_recent = (
-        db.scalar(
-            select(func.count()).select_from(
-                visible(select(ServiceRequest), user).where(ServiceRequest.resolved_at >= week_ago).subquery()
-            )
-        )
-        or 0
-    )
+    open_count = overdue = resolved_recent = 0
+    counts = select(
+        facts.c.status,
+        func.count(),
+        func.count().filter(facts.c.is_open),
+        func.count().filter(facts.c.is_overdue),
+        func.count().filter(facts.c.resolved_recently),
+    ).group_by(facts.c.status)
+    for st, total, opened, late, recent in db.execute(counts):
+        by_status[st] = total
+        open_count += opened
+        overdue += late
+        resolved_recent += recent
 
-    teams = list(
-        db.scalars(select(Team).where(Team.organization_id == user.organization_id).order_by(Team.name))
+    teams = select(Team).where(Team.organization_id == user.organization_id).order_by(Team.name)
+    if user.role == Role.AGENT and not scope.team_id:
+        teams = teams.where(Team.id.in_([team.id for team in user.teams]))
+    if scope.team_id:
+        # Une équipe hors périmètre peut apparaître seulement si une de ses demandes est visible (RG-11).
+        teams = teams.where(Team.id == scope.team_id, Team.id.in_(select(base.c.team_id)))
+    open_requests = (
+        select(
+            facts.c.team_id,
+            func.count(),
+            func.count().filter(facts.c.is_overdue),
+            func.count().filter(facts.c.is_unassigned),
+        )
+        .where(facts.c.is_open)
+        .group_by(facts.c.team_id)
     )
-    if user.role == Role.AGENT:
-        mine = {t.id for t in user.teams}
-        teams = [t for t in teams if t.id in mine]
-
-    def count(stmt: Select[Any]) -> int:
-        return db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-
-    loads = []
-    for team in teams:
-        team_open = visible(select(ServiceRequest), user).where(
-            ServiceRequest.team_id == team.id, ServiceRequest.status.in_(OPEN_STATUSES)
-        )
-        loads.append(
-            TeamLoad(
-                team=team,
-                open=count(team_open),
-                overdue=count(team_open.where(_overdue_clause())),
-                unassigned=count(team_open.where(ServiceRequest.assignee_id.is_(None))),
-            )
-        )
+    loads = {
+        team_id: (total, late, unassigned) for team_id, total, late, unassigned in db.execute(open_requests)
+    }
+    team_load = []
+    for team in db.scalars(teams):
+        total, late, unassigned = loads.get(team.id, (0, 0, 0))
+        team_load.append(TeamLoad(team=team, open=total, overdue=late, unassigned=unassigned))
 
     decisions = {d.value: 0 for d in Decision}
-    for d, n in db.execute(
-        select(AiSuggestion.decision, func.count())
-        .where(AiSuggestion.organization_id == user.organization_id)
-        .group_by(AiSuggestion.decision)
-    ):
+    suggestions = select(AiSuggestion.decision, func.count()).where(
+        AiSuggestion.organization_id == user.organization_id
+    )
+    if scope.active:
+        suggestions = suggestions.where(
+            AiSuggestion.kind == service.TRIAGE_KIND, AiSuggestion.target_id.in_(select(base.c.id))
+        )
+    for d, n in db.execute(suggestions.group_by(AiSuggestion.decision)):
         decisions[str(d)] = n
 
     return RequestStats(
@@ -370,14 +357,31 @@ def stats(user: CurrentUser, db: DbSession) -> RequestStats:
         waiting_info=by_status[Status.WAITING_INFO.value],
         resolved_last_7_days=resolved_recent,
         by_status=by_status,
-        by_team=loads,
+        by_team=team_load,
         ai_decisions=decisions,
+        sap=sap_sales.reporting_stats(db, facts),
     )
+
+
+@router.get("/requests/activity", response_model=list[WeeklyCount])
+def activity(user: CurrentUser, db: DbSession, scope: ReportScope) -> list[WeeklyCount]:
+    scoped = _request_scope(select(ServiceRequest.id), user, scope)
+    return weekly_counts(db, scoped, ServiceRequest.created_at, scope)
 
 
 @router.get("/requests/{request_id}", response_model=RequestDetail)
 def get_detail(request_id: uuid.UUID, user: CurrentUser, db: DbSession) -> RequestDetail:
     return to_detail(db, get_request(db, user, request_id), user)
+
+
+@router.put("/requests/{request_id}/sap-order", response_model=RequestDetail)
+def set_sap_order(
+    request_id: uuid.UUID, body: sap_sales.SapOrderIn, user: Writer, db: DbSession
+) -> RequestDetail:
+    req = get_request(db, user, request_id, write=True, lock=True)
+    sap_sales.attach(db, req, user, body.order_number)
+    db.commit()
+    return to_detail(db, req, user)
 
 
 @router.patch("/requests/{request_id}", response_model=RequestDetail)

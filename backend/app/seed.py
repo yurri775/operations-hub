@@ -14,9 +14,11 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.demo_profiles import PROFILES
 from app.models import Organization, Team, User
+from app.modules.knowledge.demo import seed_knowledge
 from app.security import hash_password
 from app.seed_documents import seed_documents
 from app.seed_requests import seed_requests
+from app.seed_sap import seed_sap
 
 
 def main() -> int:
@@ -33,8 +35,12 @@ def main() -> int:
         if existing:
             n = seed_requests(db, existing)
             d = seed_documents(db, existing)
+            seed_knowledge(db, existing)
+            s = seed_sap(db, existing)
             db.commit()
-            print(f"Organisation de démonstration déjà présente. Demandes ajoutées : {n}, documents : {d}.")
+            print(
+                f"Organisation de démonstration déjà présente. Demandes ajoutées : {n + s}, documents : {d}."
+            )
             return 0
         org = Organization(name=profile.organization, is_synthetic=True)
         db.add(org)
@@ -57,10 +63,12 @@ def main() -> int:
         db.flush()
         n = seed_requests(db, org)
         d = seed_documents(db, org)
+        seed_knowledge(db, org)
+        s = seed_sap(db, org)
         db.commit()
         print(
             f"{profile.organization} : {len(profile.teams)} équipes, {len(profile.users)} utilisateurs, "
-            f"{n} demandes, {d} documents."
+            f"{n + s} demandes dont {s} cas SAP SD, {d} documents."
         )
     return 0
 

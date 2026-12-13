@@ -9,7 +9,7 @@ ARG API_URL=http://api:8000
 ENV API_URL=$API_URL NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 FROM node:20-alpine
 WORKDIR /app

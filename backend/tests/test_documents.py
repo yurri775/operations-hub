@@ -1,20 +1,20 @@
 """Module 2 — documents : dépôt, lecture, extraction, contrôles, correction, décision, rattachement."""
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.models import AiSuggestion, AuditLog, Decision, RequestEvent
+from app.models import AiSuggestion, AuditLog, Decision, Document, RequestEvent
 from app.modules.documents import controls
 from app.modules.documents.eval.render import render_scan, render_text_pdf
 from app.modules.documents.evaluate import DATASET, evaluate
 from app.modules.documents.extract import ExtractionError, MockDocumentExtractor, parse_amount, parse_date
 from app.modules.documents.text import ocr_available
 from tests.conftest import login, make_org
-from tests.test_requests import create, setup_module_data
+from tests.test_requests import accept, create, setup_module_data
 
 ROWS = {r["id"]: r for r in (json.loads(x) for x in DATASET.read_text(encoding="utf-8").splitlines() if x)}
 CLEAN_INVOICE = "D001"  # facture A, valeurs cohérentes
@@ -326,6 +326,38 @@ def test_list_filters_and_stats(client, ctx):
     assert client.get("/api/documents", params={"q": number}).json()["total"] == 1
     stats = client.get("/api/documents/stats").json()
     assert stats == {"to_review": 3, "with_blocking": 1, "validated": 0, "rejected": 0}
+
+
+def test_document_reporting_scope_uses_import_date_and_visible_link(client, ctx, db):
+    login(client, ctx["MANAGER"])
+    req = accept(client, create(client, ctx))
+    linked = upload(client, WRONG_TOTAL, request_id=req["id"]).json()
+    unlinked = upload(client, CLEAN_INVOICE).json()
+    later = upload(client, WARRANTY, "WARRANTY_CLAIM", request_id=req["id"]).json()
+    for row, day in [(linked, 3), (unlinked, 3), (later, 4)]:
+        db.get(Document, row["id"]).created_at = datetime(2026, 6, day, 0, tzinfo=UTC)
+    db.commit()
+
+    period = {"date_from": "2026-06-03", "date_to": "2026-06-03"}
+    scope = {**period, "team_id": req["team"]["id"], "category_id": req["category"]["id"]}
+    assert client.get("/api/documents", params=period).json()["total"] == 2
+    page = client.get("/api/documents", params={**scope, "blocking_only": True}).json()
+    assert [document["id"] for document in page["items"]] == [linked["id"]]
+    assert client.get("/api/documents/stats", params=scope).json() == {
+        "to_review": 1,
+        "with_blocking": 1,
+        "validated": 0,
+        "rejected": 0,
+    }
+    other_category = next(
+        category["id"]
+        for category in client.get("/api/reference").json()["categories"]
+        if category["id"] != req["category"]["id"]
+    )
+    assert client.get("/api/documents", params={**scope, "category_id": other_category}).json()["total"] == 0
+    login(client, ctx["sav_agent"])
+    assert client.get("/api/documents", params=period).json()["total"] == 2
+    assert client.get("/api/documents/stats", params=scope).json()["to_review"] == 0
 
 
 @pytest.mark.parametrize(("role", "expected"), [("MANAGER", 200), ("ADMIN", 200), ("AGENT", 403)])

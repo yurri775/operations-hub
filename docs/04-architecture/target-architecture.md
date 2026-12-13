@@ -65,6 +65,10 @@ flowchart LR
 - Toutes les suggestions IA (catégorie, extraction, réponse) passent par une table commune `ai_suggestions` / avis : le cockpit mesure acceptation, modification et rejet de façon homogène.
 - Le cockpit lit des **vues SQL** du schéma `analytics`, les mêmes que celles utilisées par Power BI. Un KPI a donc une seule définition.
 
+## Assistant · architecture livrée
+
+Le module `knowledge` charge les pages autorisées pour l’organisation et le rôle de l’utilisateur, puis effectue une recherche lexicale locale. Il cite les passages issus de ces pages. La même chaîne prend en charge les procédures synthétiques et les PDF importés avec la lecture OCR du module Documents. Voir [l’évaluation et la politique de sources](../07-ai-governance/knowledge-evaluation.md).
+
 ## Décisions à formaliser en ADR (phase 1)
 
 ADR-001 monolithe modulaire · ADR-002 PostgreSQL + pgvector · ADR-003 authentification côté API · ADR-004 interface fournisseur IA + mode mock · ADR-005 RAG sans framework · ADR-006 embeddings locaux · ADR-007 traitements asynchrones légers · ADR-008 vues analytiques partagées dashboard / Power BI.

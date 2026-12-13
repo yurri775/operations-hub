@@ -1,6 +1,6 @@
 # Matrice des rôles et permissions
 
-État au 13/11/2026 (phase 3 : socle, module 1 et module 2). Les modules 3 et 4 seront ajoutés à leur livraison. Chaque ligne « livrée » est couverte par un test automatisé (`backend/tests/`).
+Chaque ligne « livrée » est couverte par un test automatisé (`backend/tests/`).
 
 | Action | ADMIN | MANAGER | AGENT | VIEWER | Statut | Test |
 |---|:-:|:-:|:-:|:-:|---|---|
@@ -23,6 +23,9 @@
 | Consulter la qualité du tri IA | ✔ | ✔ | ✘ | ✘ | Livrée | `test_quality_report_permissions_and_content` |
 | Modifier les politiques SLA | ✔ | ✘ | ✘ | ✘ | Livrée | `test_sla_update_is_admin_only_and_audited` |
 | Modifier une demande clôturée | ✘ | ✘ | ✘ | ✘ | Livrée | `test_full_lifecycle_with_controlled_transitions` |
+| Consulter le flux SAP SD simulé d’une demande | ✔ | ✔ | ✔ (périmètre RG-11) | ✔ | Livrée | `test_sap_demo_flow_kpis_and_scope` |
+| Modifier le rattachement à une commande SAP SD du même client | ✔ | ✔ | ✔ (périmètre RG-11) | ✘ | Livrée | `test_sap_link_checks_account_and_role_and_counts_order_once` |
+| Consulter une commande du bac à sable officiel SAP | ✔ | ✔ | ✘ | ✘ | Livrée | `test_sap_sandbox_route_checks_roles_number_and_configuration` |
 
 ### Module 2 : documents
 
@@ -33,6 +36,16 @@
 | Corriger les champs, valider ou rejeter | ✔ | ✔ | ✔ | ✘ | Livrée | `test_viewer_reads_but_cannot_act` |
 | Rattacher un document à une demande | ✔ | ✔ | ✔ | ✘ | Livrée | `test_link_to_request_is_traced_on_both_sides` |
 | Consulter la qualité de l'extraction | ✔ | ✔ | ✘ | ✘ | Livrée | `test_quality_report_permissions` |
+
+### Module 3 · assistant de connaissance
+
+| Action | ADMIN | MANAGER | AGENT | VIEWER | Statut | Test |
+|---|:-:|:-:|:-:|:-:|---|---|
+| Interroger les procédures visibles de son organisation | ✔ | ✔ | ✔ | ✔ | Livrée | `test_knowledge_import_page_visibility_and_audit` |
+| Rechercher dans les procédures réservées à la direction | ✔ | ✔ | ✘ | ✘ | Livrée | `test_knowledge_import_page_visibility_and_audit` |
+| Importer un PDF et choisir sa visibilité | ✔ | ✔ | ✘ | ✘ | Livrée | `test_knowledge_import_permissions` |
+| Exécuter l’évaluation de démonstration | ✔ | ✔ | ✘ | ✘ | Livrée | `test_knowledge_evaluation_permissions_and_results` |
+| Consulter les indicateurs d’usage de l’assistant | ✔ | ✔ | ✘ | ✘ | Livrée | `test_knowledge_stats_capture_outcomes_and_request_context` |
 
 Règles transverses (livrées) :
 - Toutes les lectures et écritures sont limitées à l'organisation de l'utilisateur (`test_organizations_are_isolated`).

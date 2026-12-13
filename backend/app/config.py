@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-secret-change-me-before-any-deployment"
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
     demo_password: str = ""
     demo_profile: str = "generic"
+    sap_sandbox_api_key: SecretStr = SecretStr("")
 
     def check(self) -> None:
         if len(self.jwt_secret) < 32:

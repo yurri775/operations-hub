@@ -1,44 +1,45 @@
-# Business Operations Hub — Intelligent Enterprise Platform
+# Business Operations Hub
 
-Plateforme web qui structure le travail des équipes support, après-vente, commerciales et administratives d'une entreprise B2B : gestion des demandes, traitement documentaire, assistant de connaissance et cockpit de pilotage, avec une IA qui propose et un humain qui décide.
+**Une application web pour les équipes support, après-vente et administration qui gèrent les demandes de clients professionnels.** Elle centralise les demandes, leur affectation et leurs échéances. Les agents peuvent aussi contrôler les factures et dossiers de garantie associés.
 
-> Projet personnel de portfolio. Solution générique : le secteur de la démo (automobile, industrie…) se choisit au lancement. Toutes les données sont synthétiques.
+[Lancer la démo](#lancer-le-projet) · [Parcours en 10 minutes](docs/08-project-management/demo-10-minutes.md) · [Voir les écrans](#aperçu) · [Étude de cas Business Analyst](docs/08-project-management/case-study-customer-request.md)
 
-## Le problème
+## Un cas concret
 
-Dans beaucoup d'entreprises B2B, les demandes arrivent par mail, téléphone et formulaires et sont triées à la main ; les factures et dossiers de garantie sont lus puis ressaisis ; les procédures sont dispersées ; les délais promis aux clients ne sont pas suivis et les responsables pilotent sans chiffres fiables. Ce problème tient à l'organisation du travail, pas au secteur.
+Un client signale une panne sur un produit sous garantie. Un agent enregistre la demande. L’application propose une catégorie, une priorité et une équipe. L’agent vérifie le tri, puis importe le dossier de garantie. L’application lit le PDF, extrait les champs et signale les incohérences. L’agent corrige ou valide les informations et rattache le document à la demande. Le responsable peut suivre les demandes ouvertes, les retards et la charge des équipes.
+
+![File de demandes avec priorités, échéances et charge par équipe](docs/screenshots/demandes-liste.jpg)
+
+C’est un projet personnel de portfolio inspiré de situations rencontrées en support B2B. La démo utilise des données fictives et se décline dans la distribution B2B, l’automobile et l’industrie.
+
+## Ce que couvre le projet
+
+| Module | Ce qu’on peut faire | État |
+|---|---|---|
+| Demandes | Enregistrer, trier et affecter les demandes, suivre les délais et consulter l’historique. | Disponible |
+| Documents | Importer des factures et des dossiers de garantie, contrôler les champs extraits et rattacher les PDF aux demandes. | Disponible |
+| Assistant | Poser une question sur les procédures et consulter les passages cités avec leur numéro de page. | Première version disponible |
+| Pilotage | Suivre les volumes, les statuts, les retards et la charge dans un tableau de bord filtrable par période, équipe et catégorie. | Tableau de bord intégré disponible |
+
+L’accès est géré par compte et par rôle. Les décisions et les actions sensibles sont tracées.
+
+## Aperçu
+
+| Proposition de tri à valider | Extraction d’une facture |
+| --- | --- |
+| ![Catégorie, priorité et équipe proposées avec les choix d’acceptation, de correction et de rejet](docs/screenshots/demandes-proposition-tri.jpg) | ![Aperçu du PDF et champs extraits à vérifier avant validation](docs/screenshots/documents-extraction.jpg) |
+
+| Suivi des documents | Qualité du tri |
+| --- | --- |
+| ![Liste des factures et garanties avec statuts et anomalies](docs/screenshots/documents-liste.jpg) | ![Résultats de l’évaluation du tri sur 30 demandes de test](docs/screenshots/demandes-qualite-tri.jpg) |
+
+Autres écrans disponibles dans le dépôt. [Pilotage](docs/screenshots/pilotage.jpg) · [Flux SAP SD](docs/screenshots/flux-sap.jpg) · [Vue d’ensemble](docs/screenshots/vue-ensemble.jpg) · [Administration](docs/screenshots/administration.png)
 
 ## Origine du projet
 
 J'ai conçu ce cas, puis je l'ai amélioré à partir de mon expérience professionnelle en data et BI dans des entreprises B2B : traitement des demandes, garanties, pilotage de la performance. Les problèmes traités, les règles de gestion et les indicateurs viennent de situations que j'ai rencontrées sur le terrain. Aucune donnée ni aucun élément confidentiel d'un employeur n'est réutilisé.
 
 Je l'ai lancé parce que j'aime ce travail : partir d'un processus qui fait perdre du temps aux équipes, le comprendre, puis construire l'outil qui le simplifie et mesurer s'il tient ses promesses. Ce projet me permet d'aller au bout de cette démarche, du besoin métier jusqu'au code et aux indicateurs.
-
-## Les quatre modules
-
-| Module | Rôle | État |
-|---|---|---|
-| Socle | Connexion, rôles, équipes, journal d'audit, navigation commune | **Livré (phase 1)** |
-| 1. Smart Request Management | Centraliser, prioriser et suivre les demandes ; suggestions IA validées par un humain | **Livré (phase 2)** |
-| 2. Intelligent Document Processing | Extraire et contrôler factures et demandes de garantie | **Livré (phase 3)** |
-| 3. Enterprise Knowledge Assistant | Répondre depuis la documentation interne, avec sources | Phase 4 |
-| 4. Business Intelligence Cockpit | KPI consolidés, dashboard intégré et rapport Power BI | Phase 5 |
-
-## Aperçu
-
-| Demandes : file, indicateurs et charge des équipes | Proposition de tri à valider |
-| --- | --- |
-| ![Liste des demandes : demandes ouvertes, en retard, à classer, charge et retards par équipe](docs/screenshots/demandes-liste.jpg) | ![Détail d'une demande : catégorie, priorité et équipe proposées avec confiance et explication, à accepter, corriger ou rejeter](docs/screenshots/demandes-proposition-tri.jpg) |
-
-| Qualité du tri, mesurée sur un jeu de test | Documents : factures et garanties à contrôler |
-| --- | --- |
-| ![Qualité du tri : exactitude par champ sur 30 demandes de test, erreurs détaillées, décisions des équipes](docs/screenshots/demandes-qualite-tri.jpg) | ![Liste des documents : à vérifier, anomalie bloquante, validés, rejetés, avec le résultat des contrôles](docs/screenshots/documents-liste.jpg) |
-
-| Extraction d'une facture, à vérifier champ par champ | Vue d'ensemble |
-| --- | --- |
-| ![Détail d'un document : aperçu du PDF à gauche, champs extraits avec confiance à droite, à corriger puis valider](docs/screenshots/documents-extraction.jpg) | ![Vue d'ensemble : état des modules et de la plateforme vérifié en direct](docs/screenshots/vue-ensemble.jpg) |
-
-Données de démonstration synthétiques. L'écran d'administration (utilisateurs, rôles, équipes, journal d'audit) est visible dans [`docs/screenshots/administration.png`](docs/screenshots/administration.png).
 
 ## Module 1 : gestion des demandes
 
@@ -56,6 +57,37 @@ Données de démonstration synthétiques. L'écran d'administration (utilisateur
 - **IA qui propose, humain qui décide** : chaque champ est vérifiable ; une correction crée une nouvelle version et passe à 100 % de confiance ; le document est validé, rejeté avec motif, et rattaché à une demande. Tout est tracé.
 - **Qualité mesurée** : sur 20 documents de test, le mode démonstration lit entièrement bien **50 %** des documents. Il réussit à 100 % les mises en page qu'il connaît (même scannées) et s'effondre à 22 % sur une mise en page jamais vue — l'écart que le jeu de test est fait pour révéler. Détails : [évaluation de l'extraction](docs/07-ai-governance/document-extraction-evaluation.md).
 
+## Module 3 : assistant de connaissance
+
+- Quatre procédures synthétiques couvrent les demandes, les factures, la garantie et une escalade réservée aux responsables.
+- Les responsables et les administrateurs peuvent importer un PDF et choisir sa visibilité. Le texte est indexé par page, avec OCR pour les scans. L’import est journalisé.
+- L’assistant cite le document, la page et le passage retenu. Il signale les informations manquantes si la recherche ne retourne aucun extrait suffisamment pertinent. La recherche lexicale fonctionne sans clé API.
+- Les responsables peuvent lancer l’évaluation du corpus de démonstration depuis l’écran Assistant. Voir [le protocole d’évaluation](docs/07-ai-governance/knowledge-evaluation.md).
+
+## Module 4 : pilotage
+
+La page Pilotage rassemble les volumes, les statuts, les retards SLA et la charge par équipe. Les filtres par période, équipe et catégorie s’appliquent aux indicateurs et aux listes ouvertes depuis le cockpit. La période utilise la date de création des demandes et la date d’import des documents, en UTC. Les filtres équipe et catégorie d’un document utilisent sa demande rattachée, si celle-ci est visible.
+
+Les responsables voient aussi le nombre de recherches dans l’assistant, la part avec source, les abstentions et la durée moyenne. Une recherche lancée depuis une demande est comptée dans son équipe et sa catégorie au moment de la question. Les fiches intégrées précisent le calcul, la source, la fréquence et l’interprétation des indicateurs.
+
+Le [rapport Power BI de démonstration](analytics/power-bi/OperationsHub.pbip) utilise les mêmes vues de calcul que le cockpit. Il contient des segments par période, équipe et catégorie, les indicateurs des modules et ceux de la simulation SAP SD. [Connexion et actualisation](analytics/power-bi/README.md).
+
+## Extension SAP SD · Simulation du flux de vente
+
+Recherchez `SAP SD` dans **Demandes** pour ouvrir les cas de livraison en retard, facture contestée et demande de copie de facture. La fiche de la demande affiche la commande, la livraison et la facture. Les rattachements suivent les droits et l’historique des demandes. Le cockpit compte les commandes rattachées, les livraisons en retard et les factures contestées dans le périmètre filtré.
+
+Les trois cas fonctionnent avec les données fictives chargées au démarrage, sans environnement SAP. [Jouer les scénarios et consulter le mapping des objets](docs/03-processes/sap-sd-simulation.md).
+
+### Consultation du bac à sable officiel SAP
+
+Dans **Commandes SAP**, un responsable ou un administrateur peut lire une commande via l’API **Sales Order (A2X)** de SAP S/4HANA Cloud. Renseignez `SAP_SANDBOX_API_KEY` dans l’environnement de l’API, par exemple dans le `.env` local utilisé par Docker Compose, puis lancez `docker compose up -d --build api web`. Connectez-vous et recherchez la commande `1`. La clé reste côté serveur et l’accès est en lecture seule. [Documentation de l’API SAP](https://help.sap.com/docs/r/03c04db2a7434731b7fe21dca77440da/LATEST/en-US/00d244581efca007e10000000a441470.html)
+
+La fiche affiche le total net dans la devise de la commande et détaille chaque poste avec sa référence article, sa quantité demandée et son montant net.
+
+La rubrique **Documents liés** présente les références de livraison, de facturation et des autres documents associés par SAP à la commande ou à ses postes. La commande `1` permet de voir la livraison `80000000` et la facture `90000000`. [Flux documentaire des commandes SAP](https://help.sap.com/docs/SAP_S4HANA_CLOUD/03c04db2a7434731b7fe21dca77440da/aa567da4f9a045b7a0a443edc853d76b.html)
+
+Le tableau de bord charge 20 commandes à la fois. Les graphiques et les totaux se recalculent à chaque page, avec des montants séparés par devise. Clique sur un numéro pour voir les postes, la liste des documents liés et le schéma des relations directes disponibles dans SAP.
+
 ## Architecture
 
 Monolithe modulaire : une API FastAPI découpée en modules, un frontend Next.js, une base PostgreSQL avec pgvector. Détails et justifications : [architecture cible](docs/04-architecture/target-architecture.md) et [ADR](docs/04-architecture/adr/README.md).
@@ -70,17 +102,18 @@ Monolithe modulaire : une API FastAPI découpée en modules, un frontend Next.js
 
 ## Lancer le projet
 
-Prérequis : Docker Desktop.
+Installez Docker Desktop, puis exécutez ces commandes à la racine du dépôt.
 
 ```sh
-cp .env.example .env          # puis adapter si besoin
+cp .env.example .env
 docker compose up --build
 ```
 
-- Application : http://localhost:3000
-- Documentation de l'API : http://localhost:8000/api/docs
+Sous PowerShell, utilisez `Copy-Item .env.example .env` pour la première commande.
 
-Au premier démarrage, l'API applique les migrations et crée l'organisation de démonstration du profil `DEMO_PROFILE` (7 utilisateurs fictifs, 4 équipes, 10 clients et partenaires, 60 demandes et 10 documents à différents stades). Les comptes sont listés dans [`backend/app/demo_profiles.py`](backend/app/demo_profiles.py) ; leur mot de passe est la valeur `DEMO_PASSWORD` du fichier `.env`.
+Ouvrez [l’application](http://localhost:3000) et connectez-vous avec `admin@example.com` et la valeur de `DEMO_PASSWORD` dans le fichier `.env`. Au premier démarrage, l’application crée 63 demandes, dont trois cas SAP SD, 10 documents, 7 utilisateurs fictifs, 4 équipes et 10 clients ou partenaires. Laissez `AI_PROVIDER=mock` pour utiliser la démo sans clé d’API.
+
+[Comptes et profils de démo](backend/app/demo_profiles.py) · [Documentation de l’API](http://localhost:8000/api/docs)
 
 ### Développement sans conteneur pour l'API et le frontend
 
@@ -97,6 +130,8 @@ cd ../frontend && npm install && npm run dev   # http://localhost:3000
 cd backend && ruff check . && mypy app && pytest     # base de test boh_test, migrée à chaque run
 cd frontend && npm run lint && npx tsc --noEmit
 ```
+
+Les tests Playwright couvrent le classement manuel après rejet du tri, la reprise après attente client, la clôture d’une demande, la correction et le rattachement d’une facture, la consultation du flux SAP SD, les recherches de l’assistant et les droits en lecture seule. [Exécution et critères de recette](docs/08-project-management/recette.md).
 
 ## Documentation
 
@@ -116,6 +151,7 @@ cd frontend && npm run lint && npx tsc --noEmit
 | [Roadmap](docs/08-project-management/roadmap.md) | Phases, durées, ordre de réalisation |
 | [Definition of Done](docs/08-project-management/definition-of-done.md) | Critères de fin d'une story |
 | [Traitement des demandes](docs/03-processes/request-handling.md) | Processus AS-IS / TO-BE, cycle de vie, règles de gestion, SLA |
+| [Étude de cas · Colis non reçu](docs/08-project-management/case-study-customer-request.md) | BPMN 2.0, matrice d’écarts Dynamics 365 Customer Service, recette et démonstration bilingue |
 | [Évaluation du tri assisté](docs/07-ai-governance/triage-evaluation.md) | Jeu de test, résultats, garde-fous, limites |
 | [Traitement documentaire](docs/03-processes/document-processing.md) | Processus, cycle de vie, règles de traitement et contrôles |
 | [Évaluation de l'extraction](docs/07-ai-governance/document-extraction-evaluation.md) | Jeu de documents, résultats par champ et mise en page, garde-fous |
@@ -130,4 +166,4 @@ cd frontend && npm run lint && npx tsc --noEmit
 - Délais SLA en temps calendaire, sans calendrier ouvré ; période de garantie fixée à 24 mois.
 - Deux types de documents au MVP (facture, garantie). Au premier démarrage, la page « Qualité de l'extraction » n'est prête qu'après le pré-calcul OCR (~1 min) ; un rafraîchissement suffit.
 - Les demandes sont saisies par un collaborateur : pas encore de réception automatique des e-mails.
-- Types TypeScript de l'API écrits à la main et pas encore de tests end-to-end (Playwright) : le parcours a été vérifié manuellement dans le navigateur. Voir le [bilan de phase 2](docs/08-project-management/phase-2-report.md).
+- Les types TypeScript de l’API sont maintenus à la main.

@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_ToBe" targetNamespace="https://business-operations-hub.example/bpmn">
+  <bpmn:message id="Message_To_Report" name="Signalement du client" />
+  <bpmn:message id="Message_To_Info_Request" name="Demande d’informations" />
+  <bpmn:message id="Message_To_Info_Response" name="Complément du client" />
+  <bpmn:message id="Message_To_Reply" name="Réponse à la réclamation" />
+  <bpmn:collaboration id="Collaboration_ToBe">
+    <bpmn:participant id="Participant_Client_ToBe" name="Client B2B" />
+    <bpmn:participant id="Participant_Internal_ToBe" name="TO-BE · Réclamation dans Business Operations Hub" processRef="Process_ToBe" />
+    <bpmn:messageFlow id="To_Report" sourceRef="Participant_Client_ToBe" targetRef="Start_ToBe" messageRef="Message_To_Report" />
+    <bpmn:messageFlow id="To_Info_Request" sourceRef="Ask_Info_ToBe" targetRef="Participant_Client_ToBe" messageRef="Message_To_Info_Request" />
+    <bpmn:messageFlow id="To_Info_Response" sourceRef="Participant_Client_ToBe" targetRef="Record_Info_ToBe" messageRef="Message_To_Info_Response" />
+    <bpmn:messageFlow id="To_Reply" sourceRef="Resolve_ToBe" targetRef="Participant_Client_ToBe" messageRef="Message_To_Reply" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_ToBe" name="TO-BE · Réclamation dans Business Operations Hub" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_ToBe">
+      <bpmn:lane id="Lane_Agent" name="Agent support">
+        <bpmn:flowNodeRef>Start_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Capture_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Review_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Decision_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Manual_Classify_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Start_Work_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Investigate_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Enough_Info_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ask_Info_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Record_Info_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Resolve_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Close_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ToBe</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Hub" name="Business Operations Hub">
+        <bpmn:flowNodeRef>Propose_ToBe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Apply_Sla_ToBe</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Supervisor" name="Affectation">
+        <bpmn:flowNodeRef>Assign_ToBe</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_ToBe" name="Réclamation reçue">
+      <bpmn:outgoing>To_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="EventDefinition_Start_ToBe" messageRef="Message_To_Report" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Capture_ToBe" name="Saisir la demande et le client">
+      <bpmn:incoming>To_1</bpmn:incoming>
+      <bpmn:outgoing>To_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Propose_ToBe" name="Générer la référence et la proposition de tri">
+      <bpmn:incoming>To_2</bpmn:incoming>
+      <bpmn:outgoing>To_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Review_ToBe" name="Vérifier la catégorie, la priorité et l’équipe">
+      <bpmn:incoming>To_3</bpmn:incoming>
+      <bpmn:outgoing>To_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Decision_ToBe" name="Décision de l’agent" gatewayDirection="Diverging">
+      <bpmn:incoming>To_4</bpmn:incoming>
+      <bpmn:outgoing>To_5</bpmn:outgoing>
+      <bpmn:outgoing>To_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Manual_Classify_ToBe" name="Renseigner le classement manuellement">
+      <bpmn:incoming>To_6</bpmn:incoming>
+      <bpmn:outgoing>To_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Apply_Sla_ToBe" name="Classer la demande et calculer les échéances SLA">
+      <bpmn:incoming>To_5</bpmn:incoming>
+      <bpmn:incoming>To_7</bpmn:incoming>
+      <bpmn:outgoing>To_8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Assign_ToBe" name="Affecter un membre actif de l’équipe">
+      <bpmn:incoming>To_8</bpmn:incoming>
+      <bpmn:outgoing>To_9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Start_Work_ToBe" name="Prendre en charge la demande">
+      <bpmn:incoming>To_9</bpmn:incoming>
+      <bpmn:outgoing>To_10</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Investigate_ToBe" name="Vérifier la situation de la livraison">
+      <bpmn:incoming>To_10</bpmn:incoming>
+      <bpmn:incoming>To_15</bpmn:incoming>
+      <bpmn:outgoing>To_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Enough_Info_ToBe" name="Informations suffisantes ?" gatewayDirection="Diverging">
+      <bpmn:incoming>To_11</bpmn:incoming>
+      <bpmn:outgoing>To_12</bpmn:outgoing>
+      <bpmn:outgoing>To_13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Ask_Info_ToBe" name="Demander un complément et consigner le motif">
+      <bpmn:incoming>To_13</bpmn:incoming>
+      <bpmn:outgoing>To_14</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Record_Info_ToBe" name="Consigner le retour et reprendre">
+      <bpmn:incoming>To_14</bpmn:incoming>
+      <bpmn:outgoing>To_15</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Resolve_ToBe" name="Répondre et résoudre avec un commentaire">
+      <bpmn:incoming>To_12</bpmn:incoming>
+      <bpmn:outgoing>To_16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Close_ToBe" name="Clôturer la demande">
+      <bpmn:incoming>To_16</bpmn:incoming>
+      <bpmn:outgoing>To_17</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_ToBe" name="Demande clôturée">
+      <bpmn:incoming>To_17</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="To_1" sourceRef="Start_ToBe" targetRef="Capture_ToBe" />
+    <bpmn:sequenceFlow id="To_2" sourceRef="Capture_ToBe" targetRef="Propose_ToBe" />
+    <bpmn:sequenceFlow id="To_3" sourceRef="Propose_ToBe" targetRef="Review_ToBe" />
+    <bpmn:sequenceFlow id="To_4" sourceRef="Review_ToBe" targetRef="Decision_ToBe" />
+    <bpmn:sequenceFlow id="To_5" sourceRef="Decision_ToBe" targetRef="Apply_Sla_ToBe" name="Accepter ou corriger">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">L’agent accepte ou corrige la proposition</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="To_6" sourceRef="Decision_ToBe" targetRef="Manual_Classify_ToBe" name="Rejeter">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">L’agent rejette la proposition</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="To_7" sourceRef="Manual_Classify_ToBe" targetRef="Apply_Sla_ToBe" />
+    <bpmn:sequenceFlow id="To_8" sourceRef="Apply_Sla_ToBe" targetRef="Assign_ToBe" />
+    <bpmn:sequenceFlow id="To_9" sourceRef="Assign_ToBe" targetRef="Start_Work_ToBe" />
+    <bpmn:sequenceFlow id="To_10" sourceRef="Start_Work_ToBe" targetRef="Investigate_ToBe" />
+    <bpmn:sequenceFlow id="To_11" sourceRef="Investigate_ToBe" targetRef="Enough_Info_ToBe" />
+    <bpmn:sequenceFlow id="To_12" sourceRef="Enough_Info_ToBe" targetRef="Resolve_ToBe" name="Oui">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Le dossier est suffisamment documenté</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="To_13" sourceRef="Enough_Info_ToBe" targetRef="Ask_Info_ToBe" name="Non">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Un complément du client est nécessaire</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="To_14" sourceRef="Ask_Info_ToBe" targetRef="Record_Info_ToBe" />
+    <bpmn:sequenceFlow id="To_15" sourceRef="Record_Info_ToBe" targetRef="Investigate_ToBe" />
+    <bpmn:sequenceFlow id="To_16" sourceRef="Resolve_ToBe" targetRef="Close_ToBe" />
+    <bpmn:sequenceFlow id="To_17" sourceRef="Close_ToBe" targetRef="End_ToBe" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_ToBe">
+    <bpmndi:BPMNPlane id="Plane_ToBe" bpmnElement="Collaboration_ToBe">
+      <bpmndi:BPMNShape id="Shape_Participant_Client_ToBe" bpmnElement="Participant_Client_ToBe" isHorizontal="true">
+        <dc:Bounds x="30" y="30" width="2255" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Participant_Internal_ToBe" bpmnElement="Participant_Internal_ToBe" isHorizontal="true">
+        <dc:Bounds x="30" y="175" width="2255" height="550" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Agent" bpmnElement="Lane_Agent" isHorizontal="true">
+        <dc:Bounds x="60" y="175" width="2225" height="250" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Hub" bpmnElement="Lane_Hub" isHorizontal="true">
+        <dc:Bounds x="60" y="425" width="2225" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Supervisor" bpmnElement="Lane_Supervisor" isHorizontal="true">
+        <dc:Bounds x="60" y="595" width="2225" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_ToBe" bpmnElement="Start_ToBe">
+        <dc:Bounds x="105" y="277" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="82" y="320" width="84" height="24" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Capture_ToBe" bpmnElement="Capture_ToBe">
+        <dc:Bounds x="175" y="257" width="142" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Propose_ToBe" bpmnElement="Propose_ToBe">
+        <dc:Bounds x="367" y="465" width="143" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Review_ToBe" bpmnElement="Review_ToBe">
+        <dc:Bounds x="555" y="257" width="142" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Decision_ToBe" bpmnElement="Decision_ToBe">
+        <dc:Bounds x="742" y="270" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="714" y="233" width="108" height="25" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Manual_Classify_ToBe" bpmnElement="Manual_Classify_ToBe">
+        <dc:Bounds x="837" y="345" width="145" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Apply_Sla_ToBe" bpmnElement="Apply_Sla_ToBe">
+        <dc:Bounds x="1011" y="465" width="151" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Assign_ToBe" bpmnElement="Assign_ToBe">
+        <dc:Bounds x="1195" y="620" width="148" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Work_ToBe" bpmnElement="Start_Work_ToBe">
+        <dc:Bounds x="1380" y="257" width="120" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Investigate_ToBe" bpmnElement="Investigate_ToBe">
+        <dc:Bounds x="1525" y="257" width="122" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Enough_Info_ToBe" bpmnElement="Enough_Info_ToBe">
+        <dc:Bounds x="1680" y="270" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1639" y="228" width="132" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ask_Info_ToBe" bpmnElement="Ask_Info_ToBe">
+        <dc:Bounds x="1747" y="345" width="149" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Record_Info_ToBe" bpmnElement="Record_Info_ToBe">
+        <dc:Bounds x="1917" y="345" width="147" height="68" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Resolve_ToBe" bpmnElement="Resolve_ToBe">
+        <dc:Bounds x="1820" y="257" width="150" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Close_ToBe" bpmnElement="Close_ToBe">
+        <dc:Bounds x="2042" y="257" width="128" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_ToBe" bpmnElement="End_ToBe">
+        <dc:Bounds x="2210" y="277" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2185" y="321" width="87" height="25" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_To_1" bpmnElement="To_1">
+        <di:waypoint x="141" y="295" />
+        <di:waypoint x="175" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_2" bpmnElement="To_2">
+        <di:waypoint x="317" y="295" />
+        <di:waypoint x="342" y="295" />
+        <di:waypoint x="342" y="503" />
+        <di:waypoint x="367" y="503" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_3" bpmnElement="To_3">
+        <di:waypoint x="510" y="503" />
+        <di:waypoint x="534" y="503" />
+        <di:waypoint x="534" y="295" />
+        <di:waypoint x="555" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_4" bpmnElement="To_4">
+        <di:waypoint x="697" y="295" />
+        <di:waypoint x="742" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_5" bpmnElement="To_5">
+        <di:waypoint x="792" y="295" />
+        <di:waypoint x="1032" y="295" />
+        <di:waypoint x="1032" y="465" />
+        <bpmndi:BPMNLabel><dc:Bounds x="822" y="266" width="141" height="24" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_6" bpmnElement="To_6">
+        <di:waypoint x="767" y="320" />
+        <di:waypoint x="767" y="379" />
+        <di:waypoint x="837" y="379" />
+        <bpmndi:BPMNLabel><dc:Bounds x="779" y="354" width="56" height="20" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_7" bpmnElement="To_7">
+        <di:waypoint x="982" y="379" />
+        <di:waypoint x="997" y="379" />
+        <di:waypoint x="997" y="503" />
+        <di:waypoint x="1011" y="503" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_8" bpmnElement="To_8">
+        <di:waypoint x="1162" y="503" />
+        <di:waypoint x="1179" y="503" />
+        <di:waypoint x="1179" y="658" />
+        <di:waypoint x="1195" y="658" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_9" bpmnElement="To_9">
+        <di:waypoint x="1343" y="658" />
+        <di:waypoint x="1360" y="658" />
+        <di:waypoint x="1360" y="295" />
+        <di:waypoint x="1380" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_10" bpmnElement="To_10">
+        <di:waypoint x="1500" y="295" />
+        <di:waypoint x="1525" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_11" bpmnElement="To_11">
+        <di:waypoint x="1647" y="295" />
+        <di:waypoint x="1680" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_12" bpmnElement="To_12">
+        <di:waypoint x="1730" y="295" />
+        <di:waypoint x="1820" y="295" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1741" y="267" width="31" height="20" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_13" bpmnElement="To_13">
+        <di:waypoint x="1705" y="320" />
+        <di:waypoint x="1705" y="379" />
+        <di:waypoint x="1747" y="379" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1662" y="343" width="37" height="20" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_14" bpmnElement="To_14">
+        <di:waypoint x="1896" y="379" />
+        <di:waypoint x="1917" y="379" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_15" bpmnElement="To_15">
+        <di:waypoint x="1990" y="413" />
+        <di:waypoint x="1990" y="418" />
+        <di:waypoint x="1586" y="418" />
+        <di:waypoint x="1586" y="333" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_16" bpmnElement="To_16">
+        <di:waypoint x="1970" y="295" />
+        <di:waypoint x="2042" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_17" bpmnElement="To_17">
+        <di:waypoint x="2170" y="295" />
+        <di:waypoint x="2210" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_Report" bpmnElement="To_Report">
+        <di:waypoint x="123" y="110" />
+        <di:waypoint x="123" y="277" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_Info_Request" bpmnElement="To_Info_Request">
+        <di:waypoint x="1782" y="345" />
+        <di:waypoint x="1782" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_Info_Response" bpmnElement="To_Info_Response">
+        <di:waypoint x="1990" y="110" />
+        <di:waypoint x="1990" y="345" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_To_Reply" bpmnElement="To_Reply">
+        <di:waypoint x="1885" y="257" />
+        <di:waypoint x="1885" y="110" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

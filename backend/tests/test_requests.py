@@ -314,6 +314,39 @@ def test_filters_search_and_overdue(client, ctx, db):
     assert support == {**support, "open": 1, "overdue": 1, "unassigned": 1}
 
 
+def test_reporting_scope_matches_filtered_request_list(client, ctx, db):
+    login(client, ctx["MANAGER"])
+    included = accept(client, create(client, ctx))
+    excluded = accept(client, create(client, ctx))
+    other_team = accept(client, create(client, ctx))
+    for row, day, hour in [(included, 3, 23), (excluded, 4, 0), (other_team, 3, 0)]:
+        request = db.get(ServiceRequest, row["id"])
+        request.created_at = datetime(2026, 6, day, hour, tzinfo=UTC)
+        service.refresh_due_dates(db, request)
+    db.get(ServiceRequest, other_team["id"]).team_id = ctx["teams"]["SALES"].id
+    db.commit()
+
+    scope = {
+        "date_from": "2026-06-03",
+        "date_to": "2026-06-03",
+        "team_id": included["team"]["id"],
+        "category_id": included["category"]["id"],
+    }
+    page = client.get("/api/requests", params={**scope, "overdue": True}).json()
+    assert [row["id"] for row in page["items"]] == [included["id"]]
+    stats = client.get("/api/requests/stats", params=scope).json()
+    assert stats["open"] == stats["overdue"] == stats["by_status"]["CLASSIFIED"] == 1
+    assert stats["ai_decisions"]["ACCEPTED"] == 1
+    assert [row["team"]["id"] for row in stats["by_team"]] == [included["team"]["id"]]
+    assert stats["by_team"][0]["overdue"] == 1
+
+    for path in ("/api/requests", "/api/requests/stats"):
+        assert client.get(path, params={**scope, "date_from": "2026-06-04"}).status_code == 422
+
+    login(client, ctx["sav_agent"])
+    assert client.get("/api/requests/stats", params=scope).json()["open"] == 0
+
+
 def test_sla_state_rules():
     t0 = datetime(2026, 11, 1, 9, tzinfo=UTC)
     req = ServiceRequest(

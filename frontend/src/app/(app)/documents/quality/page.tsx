@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Info } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { Distribution } from "@/components/reporting/distribution";
+import { PercentageBars } from "@/components/reporting/percentage-bars";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ErrorMessage, Spinner } from "@/components/ui/feedback";
 import { ApiError, api } from "@/lib/api";
@@ -54,11 +56,11 @@ export default function DocumentQualityPage() {
       </Card>
 
       <Card className="mb-6">
-        <CardHeader title="Exactitude par mise en page" description="100 % sur les mises en page connues ; l'écart révèle ce qui ne généralise pas." />
-        <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3 lg:grid-cols-5">
-          {Object.entries(o.by_layout).map(([layout, acc]) => (
-            <Stat key={layout} label={layout} value={formatPercent(acc)} tone={acc < 0.5 ? "weak" : undefined} />
-          ))}
+        <CardHeader title="Mises en page du jeu de test" description="Compare la part de champs correctement extraits pour chaque présentation." />
+        <div className="px-5 py-4">
+          <PercentageBars title="Exactitude par mise en page" rows={
+            Object.entries(o.by_layout).map(([label, value]) => ({ label, value }))
+          } />
         </div>
       </Card>
 
@@ -89,10 +91,12 @@ export default function DocumentQualityPage() {
             <p className="px-5 py-4 text-muted">Aucune décision pour l&apos;instant.</p>
           ) : (
             <>
-              <div className="grid grid-cols-3 gap-px bg-line">
-                <Stat label="Validées sans retouche" value={String(q.live.accepted)} sub={formatPercent(q.live.accepted / q.live.decided)} />
-                <Stat label="Corrigées" value={String(q.live.modified)} sub={formatPercent(q.live.modified / q.live.decided)} />
-                <Stat label="Rejetées" value={String(q.live.rejected)} sub={formatPercent(q.live.rejected / q.live.decided)} />
+              <div className="px-5 py-4">
+                <Distribution title="Décisions sur les extractions" unit="décisions" rows={[
+                  { label: "Validées sans retouche", value: q.live.accepted, color: "#067647" },
+                  { label: "Corrigées", value: q.live.modified, color: "#b54708" },
+                  { label: "Rejetées", value: q.live.rejected, color: "#b42318" },
+                ]} />
               </div>
               {Object.keys(q.live.field_kept).length > 0 && (
                 <div className="px-5 py-4">
@@ -112,11 +116,11 @@ export default function DocumentQualityPage() {
   );
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "strong" | "weak" }) {
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "strong" }) {
   return (
     <div className="bg-surface px-5 py-4">
       <p className="text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "strong" ? "text-navy-700" : tone === "weak" ? "text-danger" : "text-ink"}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "strong" ? "text-navy-700" : "text-ink"}`}>{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
   );

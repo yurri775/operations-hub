@@ -31,6 +31,8 @@ function describe(e: RequestEvent): React.ReactNode {
       );
     case "comment_added":
       return "a ajouté un commentaire";
+    case "sap_order_changed":
+      return <>a modifié la commande SAP rattachée · {value(e.field, e.old_value)} → <strong>{value(e.field, e.new_value)}</strong></>;
     case "attachment_added":
       return <>a joint « {e.new_value} »</>;
     default:

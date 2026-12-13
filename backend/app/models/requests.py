@@ -132,6 +132,9 @@ class ServiceRequest(IdMixin, TimestampMixin, Base):
     status: Mapped[Status] = mapped_column(_enum(Status, "request_status"), default=Status.NEW, index=True)
     priority: Mapped[Priority | None] = mapped_column(_enum(Priority, "priority"))
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"))
+    sap_order_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("sap_sales_orders.id", ondelete="SET NULL"), index=True
+    )
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("teams.id", ondelete="SET NULL"), index=True)
     assignee_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

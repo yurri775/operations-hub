@@ -4,7 +4,9 @@ Fonctions pures autant que possible : elles sont testées sans passer par l'API.
 """
 
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
+
+from sqlalchemy import Select, or_
 
 from app.models import Priority, Role, ServiceRequest, SlaPolicy, Status, User
 
@@ -88,6 +90,21 @@ def is_classified(req: ServiceRequest) -> bool:
 
 def team_ids(user: User) -> set[object]:
     return {t.id for t in user.teams}
+
+
+def visible[S: Select[Any]](stmt: S, user: User) -> S:
+    """Équivalent SQL de can_view, utilisé aussi pour filtrer les documents liés."""
+    stmt = stmt.where(ServiceRequest.organization_id == user.organization_id)
+    if user.role == Role.AGENT:
+        stmt = stmt.where(
+            or_(
+                ServiceRequest.team_id.is_(None),
+                ServiceRequest.team_id.in_([team.id for team in user.teams]),
+                ServiceRequest.assignee_id == user.id,
+                ServiceRequest.created_by_id == user.id,
+            )
+        )
+    return stmt
 
 
 def can_view(user: User, req: ServiceRequest) -> bool:

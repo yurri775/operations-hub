@@ -2,8 +2,9 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, FileText, Paperclip, Upload } from "lucide-react";
+import { ArrowLeft, Bot, FileText, Paperclip, Upload } from "lucide-react";
 import { History } from "@/components/requests/history";
+import { SapFlowCard } from "@/components/requests/sap-flow";
 import { PriorityLabel, SlaIndicator, StatusBadge } from "@/components/requests/badges";
 import { SuggestionPanel } from "@/components/requests/suggestion-panel";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,12 @@ export default function RequestDetailPage({ params }: { params: Promise<{ id: st
             <SlaIndicator state={req.sla_state} due={req.sla_next_due} />
           </div>
         </div>
-        <Transitions req={req} act={act} busy={busy} />
+        <div className="flex flex-wrap items-start gap-2">
+          <Link href={`/assistant?request_id=${req.id}`} className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 font-medium hover:bg-canvas">
+            <Bot className="size-4" aria-hidden /> Interroger l’assistant
+          </Link>
+          <Transitions req={req} act={act} busy={busy} />
+        </div>
       </div>
 
       {error && (
@@ -96,6 +102,9 @@ export default function RequestDetailPage({ params }: { params: Promise<{ id: st
             <CardHeader title="Description" description={`${CHANNEL_LABELS[req.channel]} · reçue le ${formatDateTime(req.created_at)}`} />
             <p className="whitespace-pre-line px-5 py-4 leading-relaxed">{req.description}</p>
           </Card>
+
+          <SapFlowCard key={`${req.id}:${req.sap_flow.order?.order_number ?? ""}`} flow={req.sap_flow} busy={busy}
+            onSave={(orderNumber) => act(`/api/requests/${req.id}/sap-order`, { order_number: orderNumber }, "PUT")} />
 
           <Comments req={req} onAdded={() => act(`/api/requests/${req.id}`, undefined, "GET")} />
           <Attachments req={req} onAdded={() => act(`/api/requests/${req.id}`, undefined, "GET")} />

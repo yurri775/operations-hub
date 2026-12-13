@@ -1,4 +1,4 @@
-import { BarChart3, Bot, FileText, Inbox, LayoutDashboard, Settings, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, FileText, Inbox, LayoutDashboard, PackageSearch, Settings, type LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/types";
 
 export interface NavItem {
@@ -14,5 +14,6 @@ export const NAV: NavItem[] = [
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/analytics", label: "Pilotage", icon: BarChart3 },
+  { href: "/sap-orders", label: "Commandes SAP", icon: PackageSearch, roles: ["ADMIN", "MANAGER"] },
   { href: "/admin", label: "Administration", icon: Settings, roles: ["ADMIN", "MANAGER"] },
 ];

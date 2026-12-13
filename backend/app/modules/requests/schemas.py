@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import AccountTier, AccountType, Channel, Decision, Priority, Status
 from app.modules.requests.rules import SlaState
+from app.modules.sap_sales import SapRequestFlow, SapSalesStats
 
 
 class ORMModel(BaseModel):
@@ -177,6 +178,7 @@ class RequestDetail(RequestRow):
     events: list[EventOut]
     suggestion: SuggestionOut | None
     documents: list["LinkedDocument"]
+    sap_flow: SapRequestFlow
 
 
 class LinkedDocument(BaseModel):
@@ -216,6 +218,7 @@ class RequestStats(BaseModel):
     by_status: dict[str, int]
     by_team: list[TeamLoad]
     ai_decisions: dict[str, int]
+    sap: SapSalesStats
 
 
 class FieldScore(BaseModel):

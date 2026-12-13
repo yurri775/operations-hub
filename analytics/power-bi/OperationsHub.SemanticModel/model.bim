@@ -1,0 +1,262 @@
+{
+  "name": "OperationsHub",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "fr-FR",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "fr-FR",
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "ServeurPostgreSQL",
+        "kind": "m",
+        "expression": "\"localhost:5434\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "BasePostgreSQL",
+        "kind": "m",
+        "expression": "\"boh\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "Activité",
+        "description": "Flux d’activité tiré uniquement des organisations de démonstration.",
+        "columns": [
+          {
+            "name": "Date d’activité",
+            "dataType": "dateTime",
+            "sourceColumn": "activity_date",
+            "summarizeBy": "none",
+            "formatString": "dd/MM/yyyy"
+          },
+          {
+            "name": "Équipe",
+            "dataType": "string",
+            "sourceColumn": "team",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Catégorie",
+            "dataType": "string",
+            "sourceColumn": "category",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Type d’activité",
+            "dataType": "string",
+            "sourceColumn": "activity_type",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Statut",
+            "dataType": "string",
+            "sourceColumn": "status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Demandes ouvertes (ind.)",
+            "dataType": "int64",
+            "sourceColumn": "requests_open",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Demandes en retard (ind.)",
+            "dataType": "int64",
+            "sourceColumn": "requests_overdue",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Résolues sur 7 jours (ind.)",
+            "dataType": "int64",
+            "sourceColumn": "requests_resolved_recently",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Demandes sans collaborateur (ind.)",
+            "dataType": "int64",
+            "sourceColumn": "requests_unassigned",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Documents bloqués (ind.)",
+            "dataType": "int64",
+            "sourceColumn": "documents_blocked",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Recherches avec source (ind.)",
+            "dataType": "int64",
+            "sourceColumn": "searches_answered",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Durée (ms)",
+            "dataType": "int64",
+            "sourceColumn": "search_duration_ms",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Commande SAP (clé)",
+            "dataType": "string",
+            "sourceColumn": "sap_order_key",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Livraison SAP en retard (ind.)",
+            "dataType": "boolean",
+            "sourceColumn": "sap_delivery_overdue",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Facture SAP contestée (ind.)",
+            "dataType": "boolean",
+            "sourceColumn": "sap_disputed_invoice",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "Demandes",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Demande\")), 0)",
+            "displayFolder": "Demandes",
+            "formatString": "0"
+          },
+          {
+            "name": "Demandes ouvertes",
+            "expression": "COALESCE(SUM('Activité'[Demandes ouvertes (ind.)]), 0)",
+            "displayFolder": "Demandes",
+            "formatString": "0"
+          },
+          {
+            "name": "Retards SLA",
+            "expression": "COALESCE(SUM('Activité'[Demandes en retard (ind.)]), 0)",
+            "displayFolder": "Demandes",
+            "formatString": "0"
+          },
+          {
+            "name": "Résolues sur 7 jours",
+            "expression": "COALESCE(SUM('Activité'[Résolues sur 7 jours (ind.)]), 0)",
+            "displayFolder": "Demandes",
+            "formatString": "0"
+          },
+          {
+            "name": "Sans collaborateur affecté",
+            "expression": "COALESCE(SUM('Activité'[Demandes sans collaborateur (ind.)]), 0)",
+            "displayFolder": "Demandes",
+            "formatString": "0"
+          },
+          {
+            "name": "Documents",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Document\")), 0)",
+            "displayFolder": "Documents",
+            "formatString": "0"
+          },
+          {
+            "name": "Documents à vérifier",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Document\"), KEEPFILTERS('Activité'[Statut] = \"TO_REVIEW\")), 0)",
+            "displayFolder": "Documents",
+            "formatString": "0"
+          },
+          {
+            "name": "Anomalies bloquantes",
+            "expression": "COALESCE(SUM('Activité'[Documents bloqués (ind.)]), 0)",
+            "displayFolder": "Documents",
+            "formatString": "0"
+          },
+          {
+            "name": "Documents validés",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Document\"), KEEPFILTERS('Activité'[Statut] = \"VALIDATED\")), 0)",
+            "displayFolder": "Documents",
+            "formatString": "0"
+          },
+          {
+            "name": "Documents rejetés",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Document\"), KEEPFILTERS('Activité'[Statut] = \"REJECTED\")), 0)",
+            "displayFolder": "Documents",
+            "formatString": "0"
+          },
+          {
+            "name": "Recherches",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Recherche\")), 0)",
+            "displayFolder": "Assistant",
+            "formatString": "0"
+          },
+          {
+            "name": "Avec source",
+            "expression": "COALESCE(SUM('Activité'[Recherches avec source (ind.)]), 0)",
+            "displayFolder": "Assistant",
+            "formatString": "0"
+          },
+          {
+            "name": "Sans source",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Activité'), KEEPFILTERS('Activité'[Type d’activité] = \"Recherche\"), KEEPFILTERS('Activité'[Statut] = \"ABSTAINED\")), 0)",
+            "displayFolder": "Assistant",
+            "formatString": "0"
+          },
+          {
+            "name": "Part avec source",
+            "expression": "DIVIDE([Avec source], [Recherches])",
+            "displayFolder": "Assistant",
+            "formatString": "0%"
+          },
+          {
+            "name": "Durée moyenne",
+            "expression": "AVERAGE('Activité'[Durée (ms)])",
+            "displayFolder": "Assistant",
+            "formatString": "0.0\" ms\""
+          },
+          {
+            "name": "Commandes SAP rattachées",
+            "expression": "COALESCE(DISTINCTCOUNTNOBLANK('Activité'[Commande SAP (clé)]), 0)",
+            "displayFolder": "SAP SD",
+            "formatString": "0"
+          },
+          {
+            "name": "Livraisons SAP en retard",
+            "expression": "COALESCE(CALCULATE(DISTINCTCOUNTNOBLANK('Activité'[Commande SAP (clé)]), KEEPFILTERS('Activité'[Livraison SAP en retard (ind.)])), 0)",
+            "displayFolder": "SAP SD",
+            "formatString": "0"
+          },
+          {
+            "name": "Factures SAP contestées",
+            "expression": "COALESCE(CALCULATE(DISTINCTCOUNTNOBLANK('Activité'[Commande SAP (clé)]), KEEPFILTERS('Activité'[Facture SAP contestée (ind.)])), 0)",
+            "displayFolder": "SAP SD",
+            "formatString": "0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Activité",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Activite = PostgreSQL.Database(ServeurPostgreSQL, BasePostgreSQL,",
+                "        [Query=\"SELECT * FROM analytics.demo_activity\"])",
+                "in",
+                "    Activite"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

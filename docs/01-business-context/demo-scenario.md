@@ -31,3 +31,5 @@ Le secteur n'est qu'un habillage. Il se choisit avec la variable `DEMO_PROFILE` 
 Les demandes arrivent par e-mail, téléphone et formulaires, puis sont triées à la main. Les documents PDF sont lus et ressaisis. Les procédures (garantie, retours, délais) sont dispersées dans des dossiers partagés. Les responsables consolident les chiffres dans des tableurs.
 
 Le détail des processus AS-IS et TO-BE sera modélisé en BPMN au début de chaque module (`docs/03-processes/`).
+
+La démo inclut trois cas de support liés à un flux de vente SAP SD simulé. Le parcours et les références à retrouver figurent dans [la fiche SAP SD](../03-processes/sap-sd-simulation.md).

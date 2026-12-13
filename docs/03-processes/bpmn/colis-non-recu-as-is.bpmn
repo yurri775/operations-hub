@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_AsIs" targetNamespace="https://business-operations-hub.example/bpmn">
+  <bpmn:message id="Message_As_Report" name="Signalement du client" />
+  <bpmn:message id="Message_As_Reply" name="Réponse au client" />
+  <bpmn:collaboration id="Collaboration_AsIs">
+    <bpmn:participant id="Participant_Client_AsIs" name="Client B2B" />
+    <bpmn:participant id="Participant_Internal_AsIs" name="AS-IS · Réclamation pour colis non reçu" processRef="Process_AsIs" />
+    <bpmn:messageFlow id="As_Report" sourceRef="Participant_Client_AsIs" targetRef="Start_AsIs" messageRef="Message_As_Report" />
+    <bpmn:messageFlow id="As_Reply" sourceRef="Reply_AsIs" targetRef="Participant_Client_AsIs" messageRef="Message_As_Reply" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_AsIs" name="AS-IS · Réclamation pour colis non reçu" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_AsIs">
+      <bpmn:lane id="Lane_Inbox" name="Boîte partagée">
+        <bpmn:flowNodeRef>Start_AsIs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Read_Inbox</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Forward_Email</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Operations" name="Équipe métier">
+        <bpmn:flowNodeRef>Check_Owner</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Correct_Team</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Investigate_AsIs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Reply_AsIs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_AsIs</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_AsIs" name="Réclamation reçue">
+      <bpmn:outgoing>As_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="EventDefinition_Start_AsIs" messageRef="Message_As_Report" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Read_Inbox" name="Lire le signalement dans la boîte partagée">
+      <bpmn:incoming>As_1</bpmn:incoming>
+      <bpmn:outgoing>As_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Forward_Email" name="Transférer à l’équipe supposée">
+      <bpmn:incoming>As_2</bpmn:incoming>
+      <bpmn:incoming>As_6</bpmn:incoming>
+      <bpmn:outgoing>As_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Check_Owner" name="Vérifier le périmètre de l’équipe">
+      <bpmn:incoming>As_3</bpmn:incoming>
+      <bpmn:outgoing>As_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Correct_Team" name="Bonne équipe ?" gatewayDirection="Diverging">
+      <bpmn:incoming>As_4</bpmn:incoming>
+      <bpmn:outgoing>As_5</bpmn:outgoing>
+      <bpmn:outgoing>As_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Investigate_AsIs" name="Traiter la réclamation">
+      <bpmn:incoming>As_5</bpmn:incoming>
+      <bpmn:outgoing>As_7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="Reply_AsIs" name="Répondre au client">
+      <bpmn:incoming>As_7</bpmn:incoming>
+      <bpmn:outgoing>As_8</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_AsIs" name="Réponse envoyée">
+      <bpmn:incoming>As_8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="As_1" sourceRef="Start_AsIs" targetRef="Read_Inbox" />
+    <bpmn:sequenceFlow id="As_2" sourceRef="Read_Inbox" targetRef="Forward_Email" />
+    <bpmn:sequenceFlow id="As_3" sourceRef="Forward_Email" targetRef="Check_Owner" />
+    <bpmn:sequenceFlow id="As_4" sourceRef="Check_Owner" targetRef="Correct_Team" />
+    <bpmn:sequenceFlow id="As_5" sourceRef="Correct_Team" targetRef="Investigate_AsIs" name="Oui">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">L’équipe est compétente</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="As_6" sourceRef="Correct_Team" targetRef="Forward_Email" name="Non">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Le dossier doit être réorienté</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="As_7" sourceRef="Investigate_AsIs" targetRef="Reply_AsIs" />
+    <bpmn:sequenceFlow id="As_8" sourceRef="Reply_AsIs" targetRef="End_AsIs" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_AsIs">
+    <bpmndi:BPMNPlane id="Plane_AsIs" bpmnElement="Collaboration_AsIs">
+      <bpmndi:BPMNShape id="Shape_Participant_Client_AsIs" bpmnElement="Participant_Client_AsIs" isHorizontal="true">
+        <dc:Bounds x="30" y="30" width="1205" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Participant_Internal_AsIs" bpmnElement="Participant_Internal_AsIs" isHorizontal="true">
+        <dc:Bounds x="30" y="175" width="1205" height="370" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Inbox" bpmnElement="Lane_Inbox" isHorizontal="true">
+        <dc:Bounds x="60" y="175" width="1175" height="185" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Operations" bpmnElement="Lane_Operations" isHorizontal="true">
+        <dc:Bounds x="60" y="360" width="1175" height="185" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_AsIs" bpmnElement="Start_AsIs">
+        <dc:Bounds x="105" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="79" y="297" width="88" height="25" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Read_Inbox" bpmnElement="Read_Inbox">
+        <dc:Bounds x="184" y="232" width="140" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Forward_Email" bpmnElement="Forward_Email">
+        <dc:Bounds x="372" y="232" width="155" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Check_Owner" bpmnElement="Check_Owner">
+        <dc:Bounds x="560" y="410" width="142" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Correct_Team" bpmnElement="Correct_Team">
+        <dc:Bounds x="735" y="423" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="704" y="483" width="112" height="22" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Investigate_AsIs" bpmnElement="Investigate_AsIs">
+        <dc:Bounds x="827" y="410" width="140" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Reply_AsIs" bpmnElement="Reply_AsIs">
+        <dc:Bounds x="1003" y="410" width="124" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_AsIs" bpmnElement="End_AsIs">
+        <dc:Bounds x="1170" y="430" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1146" y="478" width="83" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_As_1" bpmnElement="As_1">
+        <di:waypoint x="141" y="270" />
+        <di:waypoint x="184" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_2" bpmnElement="As_2">
+        <di:waypoint x="324" y="270" />
+        <di:waypoint x="372" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_3" bpmnElement="As_3">
+        <di:waypoint x="527" y="270" />
+        <di:waypoint x="544" y="270" />
+        <di:waypoint x="544" y="448" />
+        <di:waypoint x="560" y="448" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_4" bpmnElement="As_4">
+        <di:waypoint x="702" y="448" />
+        <di:waypoint x="735" y="448" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_5" bpmnElement="As_5">
+        <di:waypoint x="785" y="448" />
+        <di:waypoint x="827" y="448" />
+        <bpmndi:BPMNLabel><dc:Bounds x="790" y="425" width="28" height="21" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_6" bpmnElement="As_6">
+        <di:waypoint x="760" y="423" />
+        <di:waypoint x="760" y="203" />
+        <di:waypoint x="450" y="203" />
+        <di:waypoint x="450" y="232" />
+        <bpmndi:BPMNLabel><dc:Bounds x="582" y="181" width="42" height="19" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_7" bpmnElement="As_7">
+        <di:waypoint x="967" y="448" />
+        <di:waypoint x="1003" y="448" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_8" bpmnElement="As_8">
+        <di:waypoint x="1127" y="448" />
+        <di:waypoint x="1170" y="448" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_Report" bpmnElement="As_Report">
+        <di:waypoint x="123" y="110" />
+        <di:waypoint x="123" y="252" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_As_Reply" bpmnElement="As_Reply">
+        <di:waypoint x="1065" y="410" />
+        <di:waypoint x="1065" y="110" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
