@@ -2,7 +2,20 @@
 
 **Une application web pour les équipes support, après-vente et administration qui gèrent les demandes de clients professionnels.** Elle centralise les demandes, leur affectation et leurs échéances. Les agents peuvent aussi contrôler les factures et dossiers de garantie associés.
 
-[Lancer la démo](#lancer-le-projet) · [Parcours en 10 minutes](docs/08-project-management/demo-10-minutes.md) · [Voir les écrans](#aperçu) · [Étude de cas Business Analyst](docs/08-project-management/case-study-customer-request.md)
+[Étude de cas Business Analyst](docs/08-project-management/case-study-customer-request.md) · [Lancer la démo](#lancer-le-projet) · [Voir les écrans](#aperçu) · [Documentation](#documentation)
+
+## Présenter le projet en entretien
+
+Le cas **« Colis non reçu »** suit une réclamation B2B du signalement à la clôture. Il montre comment formaliser un besoin, définir les règles de prise en charge et vérifier leur application.
+
+| Compétence | Preuve dans le projet |
+|---|---|
+| Analyser un processus | BPMN 2.0 du processus actuel et du processus cible, rôles et décisions, questions d’atelier. [Dossier « Colis non reçu »](docs/08-project-management/case-study-customer-request.md#1-comprendre-et-modéliser-le-processus) |
+| Traduire le besoin en solution | Exigences, règles SLA, backlog priorisé et matrice d’écarts avec Dynamics 365 Customer Service. L’analyse Dynamics est documentée et les scénarios sont à rejouer dans un environnement cible. [Exigences](docs/02-requirements/business-requirements.md) · [Backlog](docs/08-project-management/backlog.md) · [Matrice d’écarts](docs/08-project-management/case-study-customer-request.md#2-matrice-décarts-avec-dynamics-365-customer-service) |
+| Vérifier le résultat | Scénarios de recette reliés aux tests, dont le rejet du tri, le classement manuel et la reprise après attente client. [Cahier de recette](docs/08-project-management/recette.md) |
+| Expliquer un indicateur | Pilotage des retards avec deux lectures. Le nombre indique où se concentrent les dossiers. Le taux indique la part des demandes ouvertes en retard dans chaque équipe. [Exemple d’analyse](docs/08-project-management/case-study-customer-request.md#exemple-dinterprétation-du-cockpit) |
+
+[Démo bilingue du cas en cinq minutes](docs/08-project-management/case-study-customer-request.md#4-guide-de-démonstration--five-minute-walkthrough) · [Démo complète en dix minutes](docs/08-project-management/demo-10-minutes.md)
 
 ## Un cas concret
 
@@ -19,7 +32,8 @@ C’est un projet personnel de portfolio inspiré de situations rencontrées en 
 | Demandes | Enregistrer, trier et affecter les demandes, suivre les délais et consulter l’historique. | Disponible |
 | Documents | Importer des factures et des dossiers de garantie, contrôler les champs extraits et rattacher les PDF aux demandes. | Disponible |
 | Assistant | Poser une question sur les procédures et consulter les passages cités avec leur numéro de page. | Première version disponible |
-| Pilotage | Suivre les volumes, les statuts, les retards et la charge dans un tableau de bord filtrable par période, équipe et catégorie. | Tableau de bord intégré disponible |
+| Pilotage | Comparer les volumes hebdomadaires, les statuts, les retards SLA et la charge par équipe. Filtrer par période, équipe et catégorie. | Disponible |
+| Commandes SAP | Consulter les commandes, les montants, les lignes et les documents liés du bac à sable officiel. | Disponible en lecture seule avec une clé SAP |
 
 L’accès est géré par compte et par rôle. Les décisions et les actions sensibles sont tracées.
 
@@ -68,9 +82,11 @@ Je l'ai lancé parce que j'aime ce travail : partir d'un processus qui fait perd
 
 La page Pilotage rassemble les volumes, les statuts, les retards SLA et la charge par équipe. Les filtres par période, équipe et catégorie s’appliquent aux indicateurs et aux listes ouvertes depuis le cockpit. La période utilise la date de création des demandes et la date d’import des documents, en UTC. Les filtres équipe et catégorie d’un document utilisent sa demande rattachée, si celle-ci est visible.
 
+Le graphique hebdomadaire compare les demandes créées et les documents importés. La section **Analyse des données** compare deux semaines terminées et calcule le taux de retard SLA, la part des retards par équipe et leur cumul. Les colonnes et les noms d’équipe ouvrent les listes correspondantes.
+
 Les responsables voient aussi le nombre de recherches dans l’assistant, la part avec source, les abstentions et la durée moyenne. Une recherche lancée depuis une demande est comptée dans son équipe et sa catégorie au moment de la question. Les fiches intégrées précisent le calcul, la source, la fréquence et l’interprétation des indicateurs.
 
-Le [rapport Power BI de démonstration](analytics/power-bi/OperationsHub.pbip) utilise les mêmes vues de calcul que le cockpit. Il contient des segments par période, équipe et catégorie, les indicateurs des modules et ceux de la simulation SAP SD. [Connexion et actualisation](analytics/power-bi/README.md).
+Le projet Power BI de démonstration utilise les mêmes vues de calcul que le cockpit. La recette couvre la structure du rapport et la concordance des indicateurs SQL. L’ouverture, le rafraîchissement et le contrôle visuel restent à faire dans Power BI Desktop. [Rapport Power BI](analytics/power-bi/OperationsHub.pbip) · [Connexion et actualisation](analytics/power-bi/README.md)
 
 ## Extension SAP SD · Simulation du flux de vente
 
@@ -105,31 +121,48 @@ Monolithe modulaire : une API FastAPI découpée en modules, un frontend Next.js
 Installez Docker Desktop, puis exécutez ces commandes à la racine du dépôt.
 
 ```sh
-cp .env.example .env
+test -f .env || cp .env.example .env
 docker compose up --build
 ```
 
-Sous PowerShell, utilisez `Copy-Item .env.example .env` pour la première commande.
+Sous PowerShell, la première commande devient `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`.
 
 Ouvrez [l’application](http://localhost:3000) et connectez-vous avec `admin@example.com` et la valeur de `DEMO_PASSWORD` dans le fichier `.env`. Au premier démarrage, l’application crée 63 demandes, dont trois cas SAP SD, 10 documents, 7 utilisateurs fictifs, 4 équipes et 10 clients ou partenaires. Laissez `AI_PROVIDER=mock` pour utiliser la démo sans clé d’API.
 
 [Comptes et profils de démo](backend/app/demo_profiles.py) · [Documentation de l’API](http://localhost:8000/api/docs)
 
-### Développement sans conteneur pour l'API et le frontend
+### Développement avec l’API et le frontend en local
+
+Avec Python 3.12 et Node.js 22, démarrer PostgreSQL depuis la racine.
 
 ```sh
-docker compose up -d db
-cd backend && pip install -e ".[dev]" && alembic upgrade head && python -m app.seed
-uvicorn app.main:app --reload            # http://localhost:8000
-cd ../frontend && npm install && npm run dev   # http://localhost:3000
+docker compose up -d --wait db
+```
+
+Dans un premier terminal Bash, charger la configuration locale, puis lancer l’API.
+
+```sh
+cd backend
+set -a
+. ../.env
+set +a
+python -m pip install -e ".[dev]"
+alembic upgrade head
+python -m app.seed
+uvicorn app.main:app --reload
+```
+
+Dans un second terminal, depuis la racine.
+
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
 ### Tests et qualité
 
-```sh
-cd backend && ruff check . && mypy app && pytest     # base de test boh_test, migrée à chaque run
-cd frontend && npm run lint && npx tsc --noEmit
-```
+Dans `backend`, lancez `ruff check .`, `mypy app` et `pytest` avec la base dédiée `boh_test`. Dans `frontend`, lancez `npm run lint` et `npx tsc --noEmit`.
 
 Les tests Playwright couvrent le classement manuel après rejet du tri, la reprise après attente client, la clôture d’une demande, la correction et le rattachement d’une facture, la consultation du flux SAP SD, les recherches de l’assistant et les droits en lecture seule. [Exécution et critères de recette](docs/08-project-management/recette.md).
 
