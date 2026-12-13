@@ -47,7 +47,11 @@ L’accès est géré par compte et par rôle. Les décisions et les actions sen
 | --- | --- |
 | ![Liste des factures et garanties avec statuts et anomalies](docs/screenshots/documents-liste.jpg) | ![Résultats de l’évaluation du tri sur 30 demandes de test](docs/screenshots/demandes-qualite-tri.jpg) |
 
-Autres écrans disponibles dans le dépôt. [Pilotage](docs/screenshots/pilotage.jpg) · [Flux SAP SD](docs/screenshots/flux-sap.jpg) · [Vue d’ensemble](docs/screenshots/vue-ensemble.jpg) · [Administration](docs/screenshots/administration.png)
+| Pilotage opérationnel | Commandes SAP |
+| --- | --- |
+| ![Volumes hebdomadaires et analyse des retards SLA sur les données de démonstration](docs/screenshots/pilotage.jpg) | ![Répartition des statuts, montants par commande et liste paginée du bac à sable officiel SAP](docs/screenshots/sap-commandes.jpg) |
+
+[Analyse des données](docs/screenshots/analyse-donnees.jpg) · [Documents liés à la commande SAP](docs/screenshots/sap-documents-lies.jpg) · [Flux SAP SD simulé](docs/screenshots/flux-sap.jpg) · [Vue d’ensemble](docs/screenshots/vue-ensemble.jpg) · [Administration](docs/screenshots/administration.png)
 
 ## Origine du projet
 
