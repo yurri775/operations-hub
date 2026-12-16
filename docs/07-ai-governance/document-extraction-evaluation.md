@@ -30,7 +30,7 @@ sont des images bruitées et légèrement inclinées, sans couche texte : ils fo
 Chaque split mêle PDF texte et scans, clients standard et premium, et des documents porteurs
 d'anomalies (total faux, échéance incohérente, doublon, panne avant achat, hors garantie, champ manquant).
 
-## Résultats — mode démonstration (`mock-rules-v1`)
+## Référence historique · `mock-rules-v1`
 
 | Mesure | `dev` | `test` |
 |---|---|---|
@@ -52,6 +52,35 @@ battre par le modèle de langage.
 Les fausses alertes (8 sur le jeu de test) sont presque toutes des **avertissements** non bloquants
 (taux de TVA ou dates jugés douteux sur un montant mal lu par l'OCR) : elles envoient un document en
 vérification sans le bloquer, ce qui est le comportement voulu.
+
+## Essai des règles bilingues et de Docling
+
+Le moteur local **mock-rules-bilingual-v2** reconnaît les libellés de facture en français et en anglais. Il laisse une date numérique anglaise ambiguë à vérifier. Il distingue le taux de TVA du montant de TVA. L’application utilise ces règles pour les nouveaux imports en mode démonstration et pour le repli local. Les documents déjà importés gardent leur historique d’extraction.
+
+| Chaîne | PDF texte entièrement justes | Montants HT, TVA et TTC corrects | Exactitude par champ | Durée médiane indicative |
+|---|---:|---:|---:|---:|
+| Lecteur natif et règles historiques | 10/13 | 15/24 | 80,4 % | 4,8 ms |
+| Lecteur natif et règles bilingues | 13/13 | 24/24 | 100 % | 3,8 ms |
+| Docling et règles bilingues | 3/13 | 15/24 | 80,4 % | 2,96 s |
+
+Les trois documents gagnés sont les factures anglaises du lot de diagnostic. Leur échec a motivé l’ajout des libellés anglais. Ce résultat valide la correction sur ce corpus synthétique. Un nouveau lot de fournisseurs et de scans reste nécessaire pour estimer la généralisation.
+
+Docling est disponible comme lecteur expérimental dans la commande d’évaluation. Il reconstruit le texte et les tableaux, puis transmet le résultat aux mêmes règles et contrôles. Les PDF sont traités localement. Un premier lancement peut télécharger les poids des modèles. [Documentation Docling](https://docling-project.github.io/docling/getting_started/installation/)
+
+Sur ces PDF texte, l’export Markdown de Docling a réuni certains libellés et valeurs sur une même ligne, avec des pertes sur les dates, les clients et les totaux. Le Hub utilise le lecteur natif et les règles bilingues pour les imports. L’essai évalue un adaptateur qui lit le Markdown produit. Une extraction à partir des blocs et cellules structurés resterait à mesurer.
+
+Sur le lot complet, **Docling 2.158.0 sur CPU** traite les **20 documents**, dont **7 scans**. Il obtient **5 documents entièrement justes**, **78,9 % de champs corrects sur les scans**, **27 montants corrects sur 36** et **3 anomalies détectées sur 5**. La durée médiane est de **3,98 s**. Tesseract est absent du poste de cet essai, donc la comparaison directe des moteurs est limitée aux 13 PDF texte.
+
+Depuis `backend`, utilisez le même lot de PDF texte pour comparer les chaînes. La commande affiche les montants corrects, le détail par mise en page, les échecs de traitement et la durée médiane de lecture et d’extraction.
+
+```sh
+python -m app.modules.documents.evaluate --provider mock --text-only
+python -m app.modules.documents.evaluate --provider bilingual --text-only
+python -m pip install -e ".[docling-benchmark]"
+python -m app.modules.documents.evaluate --provider bilingual --reader docling --text-only
+```
+
+Sans `--text-only`, la comparaison inclut les scans. Le lecteur natif a besoin de Tesseract et de sa langue française sur la machine. Les documents sautés faute d’OCR et les échecs sont signalés séparément. Comparez les résultats à couverture égale.
 
 ## Modèle de langage
 

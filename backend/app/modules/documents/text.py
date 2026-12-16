@@ -18,6 +18,10 @@ class TextExtractionError(Exception):
     """Le PDF ne peut pas être lu (fichier corrompu, protégé, OCR indisponible…)."""
 
 
+class OcrUnavailableError(TextExtractionError):
+    """Un scan a besoin d’un moteur OCR absent de l’environnement."""
+
+
 @dataclass
 class ExtractedText:
     text: str
@@ -63,7 +67,7 @@ def extract_text(pdf: bytes) -> ExtractedText:
             textpage.close()
             if len("".join(text.split())) < MIN_CHARS:
                 if not ocr_available():
-                    raise TextExtractionError(
+                    raise OcrUnavailableError(
                         "Document scanné : l'OCR (Tesseract) n'est pas installé sur ce serveur."
                     )
                 text, conf = _ocr_page(page)

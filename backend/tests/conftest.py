@@ -2,10 +2,30 @@
 
 import os
 
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://boh:boh@localhost:5434/boh_test")
-os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production-0123456789")
+from sqlalchemy.engine import make_url
+
+test_url = make_url(
+    os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://boh:boh@127.0.0.1:5434/boh_test")
+)
+if (
+    test_url.drivername != "postgresql+psycopg"
+    or test_url.host not in {"127.0.0.1", "::1"}
+    or test_url.database != "boh_test"
+    or test_url.port is None
+    or test_url.query
+    or os.environ.get("PGHOSTADDR")
+    or os.environ.get("PGSERVICE")
+):
+    raise RuntimeError(
+        "TEST_DATABASE_URL must point to a dedicated loopback PostgreSQL database named boh_test."
+    )
+
+os.environ["DATABASE_URL"] = test_url.render_as_string(hide_password=False)
+os.environ["JWT_SECRET"] = "test-secret-not-for-production-0123456789"
+os.environ["APP_ENV"] = "test"
 os.environ["AI_PROVIDER"] = "mock"
-os.environ.setdefault("STORAGE_DIR", str(__import__("tempfile").mkdtemp(prefix="boh-test-")))
+os.environ["STORAGE_DIR"] = str(__import__("tempfile").mkdtemp(prefix="boh-test-"))
+os.environ["WARM_DOCUMENT_QUALITY"] = "false"
 
 from collections.abc import Iterator  # noqa: E402
 from pathlib import Path  # noqa: E402

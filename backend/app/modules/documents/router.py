@@ -30,7 +30,7 @@ from app.models import (
 from app.modules.analytics import DOCUMENT_FACT
 from app.modules.documents import service
 from app.modules.documents.evaluate import evaluate
-from app.modules.documents.extract import MockDocumentExtractor
+from app.modules.documents.extract import BilingualDocumentExtractor
 from app.modules.documents.fields import FIELDS, as_doc_type
 from app.modules.documents.schemas import (
     AnomalyOut,
@@ -349,7 +349,7 @@ def _report(split: str) -> ExtractionReport:
     """
     with _REPORTS_LOCK:
         if split not in _REPORTS:
-            _REPORTS[split] = evaluate(MockDocumentExtractor(), split)
+            _REPORTS[split] = evaluate(BilingualDocumentExtractor(), split)
         return _REPORTS[split]
 
 

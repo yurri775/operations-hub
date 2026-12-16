@@ -1,3 +1,5 @@
+
+
 # Étude de cas Business Analyst · Colis non reçu
 
 Un distributeur B2B reçoit une réclamation lorsqu’un client attend un colis dont la livraison était prévue la veille. Le support doit enregistrer le signalement, identifier l’équipe compétente, suivre les délais et pouvoir expliquer comment le dossier a été traité.

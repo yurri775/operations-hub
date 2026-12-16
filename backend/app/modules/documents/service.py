@@ -32,6 +32,7 @@ from app.models import (
 )
 from app.modules.documents import controls
 from app.modules.documents.extract import (
+    BilingualDocumentExtractor,
     DocumentExtractor,
     ExtractionError,
     ExtractionResult,
@@ -134,7 +135,7 @@ def _run_extractor(
     except ExtractionError as exc:
         if isinstance(extractor, MockDocumentExtractor):
             raise
-        result = MockDocumentExtractor().extract(doc_type, text, ocr_conf)
+        result = BilingualDocumentExtractor().extract(doc_type, text, ocr_conf)
         result.provider = f"{result.provider} (repli)"
         result.notes.append(f"Repli sur les règles : {exc}")
         return result

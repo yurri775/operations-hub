@@ -11,7 +11,13 @@ from app.models import AiSuggestion, AuditLog, Decision, Document, RequestEvent
 from app.modules.documents import controls
 from app.modules.documents.eval.render import render_scan, render_text_pdf
 from app.modules.documents.evaluate import DATASET, evaluate
-from app.modules.documents.extract import ExtractionError, MockDocumentExtractor, parse_amount, parse_date
+from app.modules.documents.extract import (
+    BilingualDocumentExtractor,
+    ExtractionError,
+    MockDocumentExtractor,
+    parse_amount,
+    parse_date,
+)
 from app.modules.documents.text import ocr_available
 from tests.conftest import login, make_org
 from tests.test_requests import accept, create, setup_module_data
@@ -57,6 +63,35 @@ def test_parse_amount_and_date_formats():
     assert parse_date("1er août 2025") == "2025-08-01"
     assert parse_date("2026-06-16") == "2026-06-16"
     assert parse_date("31/02/2026") is None
+
+
+def test_english_invoice_does_not_infer_ambiguous_dates_or_copy_a_tax_rate_as_a_total():
+    extraction = BilingualDocumentExtractor().extract(
+        "INVOICE",
+        """TAX INVOICE
+Supplier: Northside Components
+Invoice ID: NS-28/91
+Date issued: September 8, 2026
+Due date: 10/11/2026
+Customer: Demo Workshop
+Purchase order: PO/304
+Net amount: USD 1,450.50
+VAT 20%
+Grand total: USD 1,740.60
+""",
+        None,
+    )
+    assert extraction.data == {
+        "invoice_number": "NS-28/91",
+        "invoice_date": "2026-09-08",
+        "due_date": None,
+        "supplier_name": "Northside Components",
+        "customer_name": "Demo Workshop",
+        "order_reference": "PO/304",
+        "total_excl_tax": 1450.50,
+        "vat_amount": None,
+        "total_incl_tax": 1740.60,
+    }
 
 
 def test_controls_rules():
@@ -140,7 +175,14 @@ def test_upload_extracts_invoice_fields(client, ctx, db):
     assert detail["anomalies"] == [] and detail["can_edit"] is True
     assert all(f["confidence"] >= 0.6 for f in detail["fields"] if f["value"] is not None)
     suggestion = db.scalar(select(AiSuggestion).where(AiSuggestion.kind == "extraction"))
-    assert suggestion.decision == Decision.PENDING and suggestion.provider == "mock-rules-v1"
+    assert suggestion.decision == Decision.PENDING and suggestion.provider == BilingualDocumentExtractor.name
+
+
+def test_upload_extracts_english_invoice_fields(client, ctx):
+    login(client, ctx["AGENT"])
+    response = upload(client, "D021")
+    assert response.status_code == 201
+    assert values(response.json()) == ROWS["D021"]["expected"]
 
 
 def test_upload_rejects_non_pdf_and_large_files(client, ctx, monkeypatch):
@@ -181,7 +223,7 @@ def test_failing_provider_falls_back_to_rules(db, ctx):
     agent = db.get(User, ctx["AGENT"].id)
     doc = service.ingest(db, agent, pdf(CLEAN_INVOICE), "f.pdf", DocType.INVOICE, extractor=Failing())
     v1 = service.latest_extraction(db, doc.id)
-    assert v1.provider == "mock-rules-v1 (repli)"
+    assert v1.provider == f"{BilingualDocumentExtractor.name} (repli)"
     assert v1.data["invoice_number"] == ROWS[CLEAN_INVOICE]["expected"]["invoice_number"]
 
 

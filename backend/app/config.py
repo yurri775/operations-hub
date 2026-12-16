@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ai_model: str = "claude-opus-5-5"
     anthropic_api_key: str = ""
     storage_dir: str = "storage"
+    warm_document_quality: bool = True
     max_upload_mb: int = 10
     demo_password: str = ""
     demo_profile: str = "generic"
@@ -30,6 +31,9 @@ class Settings(BaseSettings):
             raise RuntimeError("JWT_SECRET doit faire au moins 32 caractères.")
         if self.app_env == "production" and self.jwt_secret == DEV_SECRET:
             raise RuntimeError("JWT_SECRET doit être défini en production.")
+
+        if self.app_env == "production" and not self.cookie_secure:
+            raise RuntimeError("COOKIE_SECURE doit être activé en production.")
 
 
 @lru_cache

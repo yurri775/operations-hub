@@ -6,16 +6,19 @@
 
 Chaque PDF est fabriqué à partir de ses valeurs attendues (eval/render.py), puis passe par la même
 chaîne que l'application : texte (OCR si scanné), extraction, contrôles. Sans Tesseract, les scans
-sont comptés à part (« non évalués ») au lieu d'être comptés faux. Les règles du mode
-démonstration n'ont été écrites qu'à partir du split dev.
+sont comptés à part avec le lecteur natif. Le choix du lecteur et des règles permet de mesurer
+leurs effets séparément.
 """
 
 import argparse
 import json
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from statistics import median
+from time import perf_counter
 from typing import Any
 
 from app.modules.documents import controls
@@ -23,7 +26,7 @@ from app.modules.documents.eval.render import render
 from app.modules.documents.extract import DocumentExtractor, ExtractionError
 from app.modules.documents.fields import FIELDS, DocType
 from app.modules.documents.schemas import AnomalyScore, ExtractionReport, FieldScore
-from app.modules.documents.text import TextExtractionError, extract_text
+from app.modules.documents.text import OcrUnavailableError, TextExtractionError, extract_text
 
 DATASET = Path(__file__).parent / "eval" / "documents_dataset.jsonl"
 EVAL_TODAY = date(2026, 11, 13)  # date figée : les contrôles de dates restent reproductibles
@@ -53,8 +56,22 @@ def same(kind: str, expected: Any, got: Any) -> bool:
     return str(expected) == str(got)
 
 
-def evaluate(extractor: DocumentExtractor, split: str = "test") -> ExtractionReport:
+def _read_native(pdf: bytes) -> tuple[str, float | None]:
+    text = extract_text(pdf)
+    return text.text, text.ocr_confidence
+
+
+def evaluate(
+    extractor: DocumentExtractor,
+    split: str = "test",
+    *,
+    reader: Callable[[bytes], tuple[str, float | None]] = _read_native,
+    text_only: bool = False,
+    timings_ms: list[float] | None = None,
+) -> ExtractionReport:
     rows = load(split)
+    if text_only:
+        rows = [row for row in rows if not row["scanned"]]
     correct: Counter[str] = Counter()
     totals: Counter[str] = Counter()
     labels: dict[str, str] = {}
@@ -68,19 +85,23 @@ def evaluate(extractor: DocumentExtractor, split: str = "test") -> ExtractionRep
 
     for row in rows:
         doc_type: DocType = row["doc_type"]
+        pdf = render(row)
+        started = perf_counter()
         try:
-            text = extract_text(render(row))
+            text, ocr_confidence = reader(pdf)
+        except OcrUnavailableError:
+            skipped += 1
+            continue
         except TextExtractionError as exc:
-            if row["scanned"]:
-                skipped += 1
-                continue
             errors.append({"id": row["id"], "error": str(exc)})
             continue
         try:
-            result = extractor.extract(doc_type, text.text, text.ocr_confidence)
+            result = extractor.extract(doc_type, text, ocr_confidence)
         except ExtractionError as exc:
             errors.append({"id": row["id"], "error": str(exc)})
             continue
+        if timings_ms is not None:
+            timings_ms.append((perf_counter() - started) * 1000)
         evaluated += 1
         wrong = []
         for f in FIELDS[doc_type]:
@@ -148,7 +169,11 @@ def evaluate(extractor: DocumentExtractor, split: str = "test") -> ExtractionRep
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--split", choices=["dev", "test", "all"], default="test")
-    parser.add_argument("--provider", choices=["mock", "claude"], default="mock")
+    parser.add_argument("--provider", choices=["mock", "bilingual", "claude"], default="mock")
+    parser.add_argument("--reader", choices=["native", "docling"], default="native")
+    parser.add_argument(
+        "--text-only", action="store_true", help="Comparer uniquement les PDF avec couche texte."
+    )
     args = parser.parse_args()
     if args.provider == "claude":
         from app.ai import get_document_extractor
@@ -158,24 +183,59 @@ def main() -> int:
             print("AI_PROVIDER=claude et ANTHROPIC_API_KEY sont nécessaires.", file=sys.stderr)
             return 1
     else:
-        from app.modules.documents.extract import MockDocumentExtractor
+        from app.modules.documents.extract import BilingualDocumentExtractor, MockDocumentExtractor
 
-        extractor = MockDocumentExtractor()
-    r = evaluate(extractor, args.split)
-    print(f"Fournisseur : {r.provider} — split {r.split} — {r.evaluated}/{r.size} documents évalués")
+        extractor = BilingualDocumentExtractor() if args.provider == "bilingual" else MockDocumentExtractor()
+    reader: Callable[[bytes], tuple[str, float | None]] = _read_native
+    if args.reader == "docling":
+        from app.modules.documents.docling_benchmark import build_reader
+
+        try:
+            reader = build_reader(ocr=not args.text_only)
+        except ImportError:
+            print(
+                'Installez les dépendances avec python -m pip install -e ".[docling-benchmark]".',
+                file=sys.stderr,
+            )
+            return 1
+        except Exception as exc:
+            print(f"Impossible d’initialiser Docling : {exc}", file=sys.stderr)
+            return 1
+    timings: list[float] = []
+    r = evaluate(extractor, args.split, reader=reader, text_only=args.text_only, timings_ms=timings)
+    print(f"Fournisseur : {r.provider} — lecteur {args.reader} — split {r.split}")
+    print(f"Documents évalués : {r.evaluated}/{r.size}")
     if r.skipped_scans:
         print(f"{r.skipped_scans} scans non évalués : Tesseract absent sur cette machine.")
+    if failed := r.size - r.evaluated - r.skipped_scans:
+        print(f"Échecs de traitement : {failed}")
+    if timings:
+        print(f"Durée médiane lecture + extraction : {median(timings):.1f} ms")
     print("\n| Champ | Correct | Exactitude |\n|---|---|---|")
     for f in r.fields:
         print(f"| {f.field} | {f.correct}/{f.total} | {f.accuracy:.0%} |")
     print(f"\nDocuments entièrement justes : {r.documents_fully_correct:.0%}")
     print(f"Exactitude par champ — PDF texte : {r.text_accuracy}, scans : {r.scan_accuracy}")
+    amounts = [
+        field
+        for field in r.fields
+        if field.field
+        in {
+            "INVOICE.total_excl_tax",
+            "INVOICE.vat_amount",
+            "INVOICE.total_incl_tax",
+        }
+    ]
+    if amounts:
+        totals_correct = sum(field.correct for field in amounts)
+        totals = sum(field.total for field in amounts)
+        print(f"Montants HT, TVA et TTC corrects : {totals_correct}/{totals}")
     print(f"Par mise en page : {r.by_layout}")
     a = r.anomalies
     print(f"Anomalies attendues : {a.expected}, détectées : {a.detected}, fausses alertes : {a.false_alarms}")
     for e in r.errors:
         print("-", e)
-    return 0
+    return 0 if r.evaluated else 1
 
 
 if __name__ == "__main__":

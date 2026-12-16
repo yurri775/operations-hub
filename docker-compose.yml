@@ -1,34 +1,57 @@
+x-backend: &backend
+  image: boh-api:local
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boh}:${POSTGRES_PASSWORD:-boh}@db:5432/${POSTGRES_DB:-boh}
+  volumes:
+    - uploads:/app/storage
+
 services:
   db:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-boh}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boh}
       POSTGRES_DB: ${POSTGRES_DB:-boh}
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-boh} -d ${POSTGRES_DB:-boh}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 3s
       timeout: 3s
       retries: 20
 
-  api:
-    build: ./backend
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-boh}:${POSTGRES_PASSWORD:-boh}@db:5432/${POSTGRES_DB:-boh}
-    command: sh -c "alembic upgrade head && python -m app.seed; uvicorn app.main:app --host 0.0.0.0 --port 8000"
-    ports:
-      - "8000:8000"
-    volumes:
-      - uploads:/app/storage  # pièces jointes, conservées entre deux reconstructions
+  initialize:
+    <<: *backend
+    pull_policy: never
+    command:
+      - sh
+      - -ec
+      - |
+        alembic upgrade head
+        if [ -n "$${DEMO_PASSWORD:-}" ]; then
+          python -m app.seed
+        fi
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    <<: *backend
+    build: ./backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/ready', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   web:
     build:
@@ -36,9 +59,10 @@ services:
       args:
         API_URL: http://api:8000
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
