@@ -22,3 +22,19 @@ The branch starts from `20e1d39` and includes pre-existing bilingual extraction 
 | Published GitHub CI | The existing pipeline succeeded at the published baseline commit. The changed workflow was parsed locally and its main commands were exercised in the local environment. [Published commit checks](https://github.com/yurri775/operations-hub/commit/20e1d3958d4558dd97782b5657587eec2dea6502) |
 
 The original container build retried the external Inter font fetch. The branch now self-hosts the same family through a lockfile dependency. A first runtime probe hit a connection reset while Next.js was starting, so CI retries the smoke probe within a 30-second budget. The first combined benchmark and recovery invocation stopped before changing data because Bash could not directly source the Windows CRLF environment file. The rerun normalized CRLF in the test harness and completed both drills. [Fontsource Inter package](https://www.npmjs.com/package/%40fontsource-variable/inter)
+
+## Docker rollback rehearsal
+
+On the Operations Hub foundation commit, the first two runs of
+`bash infra/release/rehearse-rollback.sh` built the locked Python image but
+ended before the healthy baseline. Readiness connections were refused while
+the API was starting. Adding a startup grace period let the baseline and the
+restored image complete startup.
+
+With Docker Compose 2.40.3 under WSL, the unhealthy candidate returned 200
+for liveness and 503 for readiness. The lab restored the exact stable image.
+The PostgreSQL and initializer container IDs stayed the same, and the request
+and document counts, sampled IDs, and PDF digest matched. Recovery took
+17.839 seconds from the start of rollback, or 41.662 seconds from the
+candidate attempt including detection. The lab used synthetic data on one
+machine and did not roll back a database migration.

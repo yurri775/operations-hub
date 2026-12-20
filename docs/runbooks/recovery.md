@@ -38,3 +38,18 @@ To verify a database interruption, run `docker compose -p boh-dr-source stop db`
 To exercise the migration gate, use a fresh disposable project and a temporary Compose override with `services.initialize.environment.DATABASE_URL` set to `postgresql+psycopg://boh@127.0.0.1:1/boh`. Start that project with both Compose files and verify that the initialization job exits unsuccessfully and neither the API nor the web service runs. Remove that project before starting another test on the same host ports.
 
 For a failed code deployment with a compatible schema, restore the previous image and verify readiness and the business read path. For an incompatible schema, rehearse a coordinated DB and uploads restore before changing the deployment. Alembic downgrade alone cannot recover lost business data.
+
+### Rehearse a rejected release locally
+
+Run the lab with Bash and Docker Compose using a local Docker socket.
+
+```bash
+bash infra/release/rehearse-rollback.sh
+```
+
+The exercise creates a dedicated Compose project with synthetic accounts and
+isolated volumes. It checks that an unhealthy release is rejected, restores
+the exact previous image, and compares request and document counts, sampled
+IDs, and a PDF checksum. Startup grace periods give each image time to start
+before the health check counts failures. The exercise keeps the database
+schema constant.

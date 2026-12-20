@@ -20,14 +20,22 @@ candidate_context="$scratch/candidate"
 
 compose() {
     local api_image="$1"
+    local start_period=30s
+    if [[ "$api_image" = "$candidate" ]]; then
+        start_period=8s
+    fi
     shift
     BOH_LAB_ENV="$lab_env" BOH_STABLE_IMAGE="$stable" BOH_API_IMAGE="$api_image" \
+        BOH_LAB_START_PERIOD="$start_period" \
         POSTGRES_USER=boh POSTGRES_PASSWORD=boh POSTGRES_DB=boh \
         "${docker_cli[@]}" compose --env-file "$lab_env" --project-name "$project" \
         -f "$repo_root/docker-compose.yml" -f "$override" "$@"
 }
 
 cleanup() {
+    if [[ "$1" != 0 ]]; then
+        compose "$stable" logs --tail 50 api initialize >&2 || true
+    fi
     compose "$stable" down --volumes >&2 || true
     "${docker_cli[@]}" image rm "$stable" "$candidate" >/dev/null 2>&1 || true
     rm -f -- "$lab_env" "$override" "$candidate_context/Dockerfile" "$candidate_context/rollout_failure.py"
@@ -35,7 +43,7 @@ cleanup() {
 }
 
 mkdir -- "$candidate_context"
-trap cleanup EXIT
+trap 'cleanup $?' EXIT
 
 cat > "$lab_env" <<'ENV'
 APP_ENV=development
@@ -63,6 +71,7 @@ services:
       interval: 1s
       timeout: 2s
       retries: 5
+      start_period: ${BOH_LAB_START_PERIOD:?}
 YAML
 
 cat > "$candidate_context/Dockerfile" <<DOCKERFILE
@@ -154,7 +163,7 @@ before="$(snapshot)"
 
 incident_started="$(date +%s%3N)"
 if compose "$candidate" up --detach --no-build --no-deps --force-recreate \
-    --wait --wait-timeout 20 api; then
+    --wait --wait-timeout 35 api; then
     printf 'The rollout gate accepted the deliberately unhealthy release.\n' >&2
     exit 1
 fi
@@ -167,7 +176,7 @@ test "$(http_status "$bad_container" ready)" = 503
 printf 'Candidate rejected (%s): live=200 ready=503.\n' "$candidate_id"
 
 rollback_started="$(date +%s%3N)"
-compose "$stable" up --detach --no-build --no-deps --force-recreate --wait --wait-timeout 30 api
+compose "$stable" up --detach --no-build --no-deps --force-recreate --wait --wait-timeout 50 api
 restored="$(compose "$stable" ps --quiet api)"
 test "$("${docker_cli[@]}" inspect --format '{{.Image}}' "$restored")" = "$stable_id"
 test "$(http_status "$restored" ready)" = 200
