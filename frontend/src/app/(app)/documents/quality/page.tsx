@@ -38,7 +38,7 @@ export default function DocumentQualityPage() {
       <PageHeader title="Qualité de l'extraction" description="Ce que valent les champs extraits, mesuré sur un jeu étiqueté et sur les décisions des équipes." />
 
       <Card className="mb-6">
-        <CardHeader title="Jeu de test étiqueté" description={`${o.evaluated} documents synthétiques jamais utilisés pour écrire les règles · ${o.provider}`} />
+        <CardHeader title="Jeu de test étiqueté" description={`${o.evaluated} documents synthétiques évalués · ${o.provider}`} />
         <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
           <Stat label="Documents entièrement justes" value={formatPercent(o.documents_fully_correct)} tone="strong" />
           <Stat label="Par champ — PDF texte" value={pct(o.text_accuracy)} />
@@ -47,11 +47,10 @@ export default function DocumentQualityPage() {
         </div>
         <p className="flex items-start gap-2 border-t border-line px-5 py-3 text-muted">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Mode démonstration : des règles par libellés. Sur les documents qui ont servi à les écrire, elles lisent
-          entièrement bien {formatPercent(q.dev_documents_fully_correct)} des documents, contre{" "}
-          {formatPercent(o.documents_fully_correct)} sur ce jeu de test. Elles réussissent les mises en page connues
-          et échouent sur une mise en page nouvelle — c&apos;est la référence à battre par un modèle de langage, mesuré
-          sur le même jeu (<code>python -m app.modules.documents.evaluate --provider claude</code>).
+          Le moteur local utilise des règles par libellés. Sur le lot de développement,{" "}
+          {formatPercent(q.dev_documents_fully_correct)} des documents sont entièrement justes. Le score de{" "}
+          {formatPercent(o.documents_fully_correct)} sur ce lot de diagnostic inclut les factures anglaises qui ont
+          servi à identifier les champs à corriger. Il mesure ces cas synthétiques.
         </p>
       </Card>
 

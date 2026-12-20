@@ -25,6 +25,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3", "ruff>=0.6", "mypy>=1.11"]
+docling-benchmark = [
+    "docling-slim[convert-core,format-pdf,models-local,feat-ocr-rapidocr]==2.158.0",
+    "onnxruntime>=1.20,<2",
+]
 
 [build-system]
 requires = ["setuptools>=70"]
@@ -59,6 +63,10 @@ disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
 module = ["pypdfium2", "pytesseract"]  # pas de stubs publiés
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["docling.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

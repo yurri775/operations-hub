@@ -7,6 +7,7 @@ difficulté, c'est attendu et mesuré (voir docs/07-ai-governance/document-extra
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Protocol
@@ -137,6 +138,31 @@ class MockDocumentExtractor:
 
     name = "mock-rules-v1"
 
+    def _invoice(self, f: _Finder, put: Callable[[str, Any, float], None]) -> None:
+        put(
+            "invoice_number",
+            f.after_label(r"N[°o*º]?\s*de\s*facture|Facture\s*n[°o*º]", r"[A-Z0-9][\w\-/]*\d[\w\-/]*"),
+            LABEL,
+        )
+        d = f.after_label(r"(?<![a-z])Date|Facture\s*n[°o*º]?\s*[\w\-/]+\s+du", _DATE)
+        put("invoice_date", parse_date(d) if d else None, LABEL)
+        d = f.after_label(r"[ÉE]ch[ée]ance|[àa]\s*r[ée]gler\s*avant\s*le", _DATE)
+        put("due_date", parse_date(d) if d else None, LABEL)
+        put("supplier_name", f.first_line(), HEURISTIC)
+        client = f.after_label(r"^Client", r"[^\n]+")
+        if client:
+            put("customer_name", client, LABEL)
+        else:
+            put("customer_name", f.line_after("Destinataire"), HEURISTIC)
+        put("order_reference", f.after_label(r"commande[^:\n]*", r"[A-Z]{1,4}-?\d[\w\-]*"), LABEL)
+        for name, labels in (
+            ("total_excl_tax", r"Total\s*HT|Montant\s*HT"),
+            ("vat_amount", r"TVA[^:\n\d]*(?:\(?\d+(?:[,.]\d+)?\s*%\)?)?"),
+            ("total_incl_tax", r"Total\s*TTC|Net\s*[àa]\s*payer"),
+        ):
+            v = f.after_label(labels, _AMOUNT)
+            put(name, parse_amount(v) if v else None, LABEL)
+
     def extract(self, doc_type: DocType, text: str, ocr_confidence: float | None) -> ExtractionResult:
         f = _Finder(text)
         raw: dict[str, Any] = {}
@@ -147,29 +173,7 @@ class MockDocumentExtractor:
                 raw[name], conf[name] = value, c
 
         if doc_type == "INVOICE":
-            put(
-                "invoice_number",
-                f.after_label(r"N[°o*º]?\s*de\s*facture|Facture\s*n[°o*º]", r"[A-Z0-9][\w\-/]*\d[\w\-/]*"),
-                LABEL,
-            )
-            d = f.after_label(r"(?<![a-z])Date|Facture\s*n[°o*º]?\s*[\w\-/]+\s+du", _DATE)
-            put("invoice_date", parse_date(d) if d else None, LABEL)
-            d = f.after_label(r"[ÉE]ch[ée]ance|[àa]\s*r[ée]gler\s*avant\s*le", _DATE)
-            put("due_date", parse_date(d) if d else None, LABEL)
-            put("supplier_name", f.first_line(), HEURISTIC)
-            client = f.after_label(r"^Client", r"[^\n]+")
-            if client:
-                put("customer_name", client, LABEL)
-            else:
-                put("customer_name", f.line_after("Destinataire"), HEURISTIC)
-            put("order_reference", f.after_label(r"commande[^:\n]*", r"[A-Z]{1,4}-?\d[\w\-]*"), LABEL)
-            for name, labels in (
-                ("total_excl_tax", r"Total\s*HT|Montant\s*HT"),
-                ("vat_amount", r"TVA[^:\n\d]*(?:\(?\d+(?:[,.]\d+)?\s*%\)?)?"),
-                ("total_incl_tax", r"Total\s*TTC|Net\s*[àa]\s*payer"),
-            ):
-                v = f.after_label(labels, _AMOUNT)
-                put(name, parse_amount(v) if v else None, LABEL)
+            self._invoice(f, put)
         else:
             client = f.after_label(r"^Client", r"[^\n]+")
             put("customer_name", client, LABEL) if client else put("customer_name", f.first_line(), HEURISTIC)
@@ -206,3 +210,96 @@ class MockDocumentExtractor:
         for spec in FIELDS[doc_type]:
             conf.setdefault(spec.name, 0.0)
         return ExtractionResult(data=data, confidence=conf, provider=self.name)
+
+
+_ENGLISH_MONTHS = {
+    month.lower(): number
+    for number, month in enumerate(
+        (
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ),
+        start=1,
+    )
+}
+_ENGLISH_DATE = (
+    r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4}|"
+    r"[A-Z]+[ \t]+\d{1,2},?[ \t]+\d{4}|\d{1,2}[ \t]+[A-Z]+[ \t]+\d{4}"
+)
+_REFERENCE = r"(?=[A-Z0-9_/-]*\d)[A-Z0-9][A-Z0-9_/-]*"
+_ENGLISH_AMOUNT = r"(?:(?:EUR|USD|GBP|[$€£])[ \t]*)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?"
+
+
+def _english_date(value: str | None) -> str | None:
+    if not value:
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return parse_date(value)
+    try:
+        if numeric := re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", value):
+            first, second, year = map(int, numeric.groups())
+            if first <= 12 and second <= 12 and first != second:
+                return None
+            month, day = (first, second) if first <= 12 else (second, first)
+            return date(year, month, day).isoformat()
+        first_part, second_part, year_text = value.replace(",", "").split()
+        month_text, day_text = (
+            (second_part, first_part) if first_part.isdigit() else (first_part, second_part)
+        )
+        month_number = _ENGLISH_MONTHS.get(month_text.lower())
+        return date(int(year_text), month_number, int(day_text)).isoformat() if month_number else None
+    except ValueError:
+        return None
+
+
+class BilingualDocumentExtractor(MockDocumentExtractor):
+    """Lecture locale des factures françaises et anglaises par libellés explicites."""
+
+    name = "mock-rules-bilingual-v2"
+
+    def _invoice(self, f: _Finder, put: Callable[[str, Any, float], None]) -> None:
+        number = f.after_label(r"^[ \t]*(?:Invoice[ \t]+(?:number|no\.?|id)|Invoice[ \t]*#)", _REFERENCE)
+        if number is None:
+            super()._invoice(f, put)
+            return
+
+        put("invoice_number", number, LABEL)
+        for field_name, aliases in (
+            ("invoice_date", r"Issue date|Invoice date|Date issued"),
+            ("due_date", r"Payment due(?: date)?|Due date|Pay(?:ment)? by"),
+        ):
+            put(field_name, _english_date(f.after_label(rf"^[ \t]*(?:{aliases})\b", _ENGLISH_DATE)), LABEL)
+
+        supplier = f.after_label(r"^[ \t]*(?:Supplier|Seller|Vendor)[ \t]*:", r"[^\n|]+")
+        first = f.first_line()
+        if supplier:
+            put("supplier_name", supplier, LABEL)
+        elif first and not re.search(r"\b(invoice|bill to|statement)\b", first, re.IGNORECASE):
+            put("supplier_name", first, HEURISTIC)
+        customer = f.after_label(r"^[ \t]*(?:Bill to|Billed to|Buyer|Customer)[ \t]*:", r"[^\n|]+")
+        put("customer_name", customer, LABEL)
+        put(
+            "order_reference",
+            f.after_label(r"^[ \t]*(?:P\.?O\.?[ \t]*(?:number|no\.?|#)|Purchase order)\b", _REFERENCE),
+            LABEL,
+        )
+        for field_name, aliases in (
+            ("total_excl_tax", r"Subtotal|Total (?:excl(?:uding)?\.?|before) (?:VAT|tax)|Net amount"),
+            ("vat_amount", r"(?:VAT|Sales tax|Tax amount)(?:[ \t]*\(?\d+(?:[.,]\d+)?[ \t]*%\)?)?"),
+            ("total_incl_tax", r"Total due|Amount due|Grand total|Total incl(?:uding)?\.? (?:VAT|tax)"),
+        ):
+            amount = f.after_label(
+                rf"^[ \t]*(?:{aliases})(?=[ \t:|]|$)",
+                _ENGLISH_AMOUNT + r"(?=[ \t]*(?:(?:EUR|USD|GBP)[ \t]*)?\|?$)",
+            )
+            put(field_name, parse_amount(amount) if amount else None, LABEL)

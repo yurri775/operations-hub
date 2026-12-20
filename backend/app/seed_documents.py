@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.models import Anomaly, DocType, Document, Organization, Role, ServiceRequest, User
 from app.modules.documents import service
 from app.modules.documents.eval.render import render_text_pdf
-from app.modules.documents.extract import MockDocumentExtractor
+from app.modules.documents.extract import BilingualDocumentExtractor
 from app.modules.requests.service import frozen_clock, now
 
 DATASET = Path(__file__).parent / "modules" / "documents" / "eval" / "documents_dataset.jsonl"
@@ -46,7 +46,7 @@ def seed_documents(db: Session, org: Organization) -> int:
             .order_by(ServiceRequest.created_at)
         )
     )
-    extractor = MockDocumentExtractor()
+    extractor = BilingualDocumentExtractor()
 
     created = 0
     for i, doc_id in enumerate(SHOWN):

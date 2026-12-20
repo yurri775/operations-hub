@@ -73,7 +73,7 @@ Je l'ai lancé parce que j'aime ce travail : partir d'un processus qui fait perd
 - **Extraction structurée** : numéros, dates, montants, émetteur, client, etc., avec un niveau de confiance par champ et une validation de format.
 - **Contrôles automatiques** : champs manquants, total incohérent, taux de TVA inhabituel, échéance douteuse, doublon, panne avant achat, hors garantie. Les anomalies bloquantes interdisent la validation tant qu'elles ne sont pas levées.
 - **IA qui propose, humain qui décide** : chaque champ est vérifiable ; une correction crée une nouvelle version et passe à 100 % de confiance ; le document est validé, rejeté avec motif, et rattaché à une demande. Tout est tracé.
-- **Qualité mesurée** : sur 20 documents de test, le mode démonstration lit entièrement bien **50 %** des documents. Il réussit à 100 % les mises en page qu'il connaît (même scannées) et s'effondre à 22 % sur une mise en page jamais vue — l'écart que le jeu de test est fait pour révéler. Détails : [évaluation de l'extraction](docs/07-ai-governance/document-extraction-evaluation.md).
+- **Extraction locale bilingue** · Les nouveaux imports reconnaissent les libellés de facture français et anglais. Sur le sous-ensemble de 13 PDF texte du lot de diagnostic, les règles bilingues lisent correctement **13 documents sur 13**, contre **10 sur 13** pour les règles historiques. Le résultat couvre les cas synthétiques mesurés. Docling dispose d’un banc d’essai local avec mesure des erreurs et du temps de traitement. [Évaluation de l’extraction](docs/07-ai-governance/document-extraction-evaluation.md#essai-des-règles-bilingues-et-de-docling)
 
 ## Module 3 : assistant de connaissance
 
@@ -168,9 +168,13 @@ npm run dev
 
 Dans `backend`, lancez `ruff check .`, `mypy app` et `pytest` avec la base dédiée `boh_test`. Dans `frontend`, lancez `npm run lint` et `npx tsc --noEmit`.
 
+La suite Python recrée le schéma de `boh_test` sur la boucle locale. Pour utiliser un port différent, renseignez `TEST_DATABASE_URL` avec une base jetable nommée `boh_test` et un hôte `127.0.0.1` ou `::1`. Docker Compose exécute la migration avant de lancer l’API et publie les ports sur la boucle locale. Les sondes `/api/live` et `/api/ready` vérifient respectivement le processus et sa connexion à PostgreSQL.
+
 Les tests Playwright couvrent le classement manuel après rejet du tri, la reprise après attente client, la clôture d’une demande, la correction et le rattachement d’une facture, la consultation du flux SAP SD, les recherches de l’assistant et les droits en lecture seule. [Exécution et critères de recette](docs/08-project-management/recette.md).
 
 ## Documentation
+
+[Audit technique](AUDIT.md) · [Architecture et décisions](ARCHITECTURE.md) · [Sécurité](SECURITY.md) · [Feuille de route](ROADMAP.md) · [État et preuves d’implémentation](IMPLEMENTATION_STATUS.md)
 
 | Document | Contenu |
 |---|---|
