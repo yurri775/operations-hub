@@ -1,0 +1,21 @@
+# Pre-create this Secret in the release namespace. See docs/runbooks/kind.md.
+existingSecret: boh-lab-secrets
+demo:
+  enabled: false
+api:
+  image: boh-api:kind-local
+  storage: 1Gi
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: "1", memory: 768Mi}
+web:
+  image: boh-web:kind-local
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+postgres:
+  image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+  storage: 2Gi
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}

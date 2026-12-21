@@ -1,0 +1,70 @@
+{{- if .Values.demo.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-smoke
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 90
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: smoke
+      image: {{ .Values.api.image | quote }}
+      imagePullPolicy: IfNotPresent
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      env:
+        - name: WEB_ORIGIN
+          value: http://{{ .Release.Name }}-web:3000
+        - name: DEMO_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.existingSecret }}
+              key: demo-password
+      command: [python, "-c"]
+      args:
+        - |
+          import hashlib
+          import http.cookiejar
+          import json
+          import os
+          from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+          base = os.environ["WEB_ORIGIN"]
+          client = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          with client.open(base + "/login", timeout=10) as response:
+              assert response.status == 200
+          with client.open(base + "/api/ready", timeout=10) as response:
+              assert json.load(response)["database"] == "ok"
+
+          payload = json.dumps({
+              "email": "admin@example.com",
+              "password": os.environ["DEMO_PASSWORD"],
+          }).encode()
+          login = Request(base + "/api/auth/login", data=payload,
+                          headers={"Content-Type": "application/json"})
+          with client.open(login, timeout=10) as response:
+              assert response.status == 200
+          with client.open(base + "/api/requests", timeout=10) as response:
+              requests = json.load(response)
+          with client.open(base + "/api/documents", timeout=10) as response:
+              documents = json.load(response)
+          assert requests["total"] > 0 and documents["items"]
+          document_id = min(item["id"] for item in documents["items"])
+          with client.open(f"{base}/api/documents/{document_id}/file", timeout=10) as response:
+              pdf = response.read()
+          assert pdf.startswith(b"%PDF-")
+          print(f"Web proxy ready, {requests['total']} requests, {documents['total']} documents, "
+                f"PDF SHA-256 {hashlib.sha256(pdf).hexdigest()}")
+{{- end }}

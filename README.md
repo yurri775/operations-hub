@@ -135,6 +135,10 @@ Ouvrez [l’application](http://localhost:3000) et connectez-vous avec `admin@ex
 
 [Comptes et profils de démo](backend/app/demo_profiles.py) · [Documentation de l’API](http://localhost:8000/api/docs)
 
+### Laboratoire Kubernetes local
+
+Le chart Helm déploie l’API, le frontend et PostgreSQL dans kind. Le test Helm vérifie la connexion via le frontend, l’accès aux demandes et le téléchargement d’un PDF après migration. [Déploiement et contrôle de persistance](docs/runbooks/kind.md)
+
 ### Développement avec l’API et le frontend en local
 
 Avec Python 3.12 et Node.js 22, démarrer PostgreSQL depuis la racine.
