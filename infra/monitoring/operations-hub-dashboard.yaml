@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operations-hub-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  operations-hub.json: |
+    {
+      "uid": "operations-hub-kind",
+      "title": "Operations Hub on kind",
+      "schemaVersion": 39,
+      "tags": [
+        "operations-hub"
+      ],
+      "refresh": "10s",
+      "time": {
+        "from": "now-15m",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Available and desired API replicas",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 9
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "kube_deployment_status_replicas_available{namespace=~\"boh|boh-gitops\",deployment=\"boh-api\"}",
+              "legendFormat": "{{namespace}} available"
+            },
+            {
+              "refId": "B",
+              "expr": "kube_deployment_spec_replicas{namespace=~\"boh|boh-gitops\",deployment=\"boh-api\"}",
+              "legendFormat": "{{namespace}} desired"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "API unavailable alert",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 9,
+            "w": 24,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "ALERTS{alertname=\"OperationsHubAPIUnavailable\", alertstate=\"firing\"}",
+              "legendFormat": "{{namespace}} firing"
+            }
+          ]
+        }
+      ]
+    }

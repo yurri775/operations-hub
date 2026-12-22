@@ -38,3 +38,49 @@ and document counts, sampled IDs, and PDF digest matched. Recovery took
 17.839 seconds from the start of rollback, or 41.662 seconds from the
 candidate attempt including detection. The lab used synthetic data on one
 machine and did not roll back a database migration.
+
+## Kubernetes lab
+
+The local lab ran on kind 0.29.0, Kubernetes 1.33.1 and Helm 3.19.0.
+The API and frontend images were loaded into the kind node. Helm lint and
+the server-side Kubernetes dry run succeeded. The provisioner bound the
+PostgreSQL and upload volume claims.
+
+`helm test boh --namespace boh --logs` passed twice after the chart was
+installed. The second run used a replacement API pod. Both runs contacted
+the frontend proxy, authenticated, read 63 requests and 10 documents, and
+downloaded a PDF with the same SHA-256 digest
+`69b814e83839ea6cb8322d77374c0e411e3cc6193e0fd3954894d8dd0f1e6c6e`.
+
+The rollback rehearsal reused the Compose failure image logic. Helm rejected
+the candidate upgrade after its wait timeout. The candidate returned HTTP 200
+for liveness and HTTP 503 for readiness. Failure detection and confirmation took
+67.141 seconds. Restoring the previous Helm revision and rerunning the smoke
+test took 42.275 seconds. The API image, PostgreSQL pod UID, counts and PDF
+digest matched the baseline.
+
+The repository script repeated the exercise successfully. Detection and
+confirmation took 67.134 seconds. Rollback and the successful smoke check
+took 35.270 seconds.
+
+Argo CD 3.6.7 deployed the Helm chart from commit `78f0bba` served by an
+in-cluster Git fixture. The app reached `Synced` and `Healthy` in
+`boh-gitops`. After the frontend was scaled to zero, self-heal restored its
+desired replica count in 1.793 seconds. Once the new frontend pod was ready,
+the smoke check passed with 63 requests, 10 documents and PDF SHA-256
+`4ff5107601fe084be47b14721d437747985199814e2f78c96532e778518b11a0`.
+This was a separate, freshly seeded database and upload volume.
+
+The kube-prometheus-stack 92.10.0 release reached `deployed` on its second
+Helm attempt. The first attempt timed out while downloading images. Preloading
+the Prometheus and Alertmanager images unblocked startup on the kind node.
+The Grafana API confirmed the two-panel **Operations Hub on kind** dashboard.
+The Prometheus API reported one available API replica in `boh` and zero in
+`boh-gitops` during the controlled failure in the GitOps environment.
+
+Argo CD applied the unready API image from local Git commit `07fc33f`.
+Prometheus transitioned `OperationsHubAPIUnavailable` from pending to firing
+for `boh-gitops`. Argo CD reconciled revert commit `61c534d` and returned to
+`Synced` and `Healthy`. The alert cleared and the PostgreSQL pod UID stayed
+the same. The post-revert smoke check matched the pre-revert request count,
+document count and PDF digest exactly.

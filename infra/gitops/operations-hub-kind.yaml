@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: operations-hub-kind
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/yurri775/operations-hub.git
+    targetRevision: 78f0bba614e8aba1dac5638b936f13482a796f29
+    path: infra/helm/operations-hub
+    helm:
+      releaseName: boh
+      valuesObject:
+        demo:
+          enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: boh-gitops
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false

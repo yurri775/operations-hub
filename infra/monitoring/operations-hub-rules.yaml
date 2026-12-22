@@ -1,0 +1,22 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: operations-hub
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: operations-hub
+      rules:
+        - alert: OperationsHubAPIUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{namespace=~"boh|boh-gitops",deployment="boh-api"}
+              < on(namespace, deployment)
+            kube_deployment_spec_replicas{namespace=~"boh|boh-gitops",deployment="boh-api"}
+          for: 30s
+          labels:
+            severity: warning
+          annotations:
+            summary: Operations Hub has fewer available API replicas than configured
+            description: Check the API rollout and readiness in namespace {{ $labels.namespace }}.
